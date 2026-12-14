@@ -47,33 +47,50 @@ export default function CompleteProfile() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setErrorMsg('')
+    
+    // 1. Tampilkan status loading
+    setSubmitting(true)
 
     if (!form.full_name.trim() || !form.phone.trim() || !form.license_plate.trim() || !form.vehicle_model.trim()) {
       setErrorMsg('Semua field wajib diisi')
+      setSubmitting(false)
       return
     }
 
-    setSubmitting(true)
-    const { data: { user } } = await supabase.auth.getUser()
-    if (!user) { navigate('/login'); return }
+    try {
+      const { data: { user }, error: authError } = await supabase.auth.getUser()
+      if (authError || !user) { 
+        setErrorMsg('Sesi login habis, silakan login ulang.')
+        setSubmitting(false)
+        return 
+      }
 
-    const { error } = await supabase
-      .from('profiles')
-      .update({
-        full_name: form.full_name.trim(),
-        phone: form.phone.trim(),
-        license_plate: form.license_plate.trim().toUpperCase(),
-        vehicle_model: form.vehicle_model.trim(),
-        profile_completed: true
-      })
-      .eq('id', user.id)
+      // 2. Proses Update ke Database
+      const { error } = await supabase
+        .from('profiles')
+        .update({
+          full_name: form.full_name.trim(),
+          phone: form.phone.trim(),
+          license_plate: form.license_plate.trim().toUpperCase(),
+          vehicle_model: form.vehicle_model.trim(),
+          profile_completed: true
+        })
+        .eq('id', user.id)
 
-    setSubmitting(false)
-    if (error) {
-      setErrorMsg('Gagal menyimpan: ' + error.message)
-      return
+      if (error) {
+        setErrorMsg('Gagal database: ' + error.message)
+        setSubmitting(false)
+        return
+      }
+
+      // 3. Jika sukses, beri notifikasi dan pindah halaman
+      alert('Data berhasil disimpan!')
+      window.location.href = '/'
+      
+    } catch (err) {
+      setErrorMsg('Error sistem: ' + (err as Error).message)
+      setSubmitting(false)
     }
-    navigate('/')
   }
 
   if (loading) {
