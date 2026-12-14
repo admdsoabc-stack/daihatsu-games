@@ -12,8 +12,21 @@ export async function signInWithGoogle() {
 }
 
 export async function signOut() {
-  await supabase.auth.signOut()
-}
+    try {
+      // 1. Minta Supabase untuk menghapus session
+      const { error } = await supabase.auth.signOut()
+      if (error) throw error
+    } catch (err) {
+      console.error('Error saat logout:', err)
+    } finally {
+      // 2. Bersihkan sisa-sisa token di browser (localStorage)
+      localStorage.clear()
+      sessionStorage.clear()
+      
+      // 3. Paksa browser pindah ke halaman login dan reload total
+      window.location.href = '/login' 
+    }
+  }
 
 export async function getProfile(userId: string) {
   const { data, error } = await supabase

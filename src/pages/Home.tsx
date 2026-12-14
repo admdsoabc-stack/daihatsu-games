@@ -37,10 +37,13 @@ export default function Home() {
               <h1 className="text-xl font-bold text-gray-800">{profile?.full_name ?? '...'}</h1>
             </div>
             <button
-              onClick={signOut}
-              className="text-sm text-gray-400 hover:text-red-600 border border-gray-200 px-3 py-1 rounded-lg transition"
+                onClick={(e) => {
+                    e.preventDefault() // mencegah perilaku bawaan tombol
+                    signOut()
+                }}
+                className="text-sm text-gray-500 hover:text-red-600 border border-gray-300 px-4 py-2 rounded-lg transition cursor-pointer"
             >
-              Logout
+                Logout
             </button>
           </div>
           <div className="bg-red-50 rounded-xl p-4">
