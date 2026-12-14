@@ -2,7 +2,7 @@ import { useState } from 'react'
 import type { GameResult } from '../types'
 
 type Props = {
-  stageId: number;
+  //stageId: number;
   onComplete: (result: GameResult) => void;
   onExit: () => void;
 }
