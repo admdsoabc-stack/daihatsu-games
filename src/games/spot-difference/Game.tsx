@@ -2,7 +2,7 @@ import { useState } from 'react'
 import type { GameResult } from '../types'
 
 type Props = {
-  //stageId: number;
+  stageId: number;
   onComplete: (result: GameResult) => void;
   onExit: () => void;
 }
@@ -49,8 +49,8 @@ export default function Game({ stageId, onComplete, onExit }: Props) {
       <div className="flex justify-between items-center mb-4 bg-white p-4 rounded-xl shadow">
         <button onClick={onExit} className="text-gray-500 font-bold">← Keluar</button>
         <div className="text-center">
-          <h2 className="font-bold">Cari Perbedaan</h2>
-          <p className="text-sm text-red-600 font-bold">{foundIds.length} / {DIFFERENCES.length} Ditemukan</p>
+            <h2 className="font-bold">Cari Perbedaan - Stage {stageId}</h2>
+            <p className="text-sm text-red-600 font-bold">{foundIds.length} / {DIFFERENCES.length} Ditemukan</p>
         </div>
         <div className="font-bold text-blue-600">Skor: {score}</div>
       </div>
