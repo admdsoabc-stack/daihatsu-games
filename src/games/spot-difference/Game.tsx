@@ -7,11 +7,17 @@ type Props = {
   onExit: () => void;
 }
 
+// Koordinat (persentase) tempat perbedaan berada.
+// Nanti ini disesuaikan dengan gambar mobil Daihatsu asli.
 const DIFFERENCES = [
-  { id: 1, x: 30, y: 40, found: false },
-  { id: 2, x: 70, y: 50, found: false },
-  { id: 3, x: 50, y: 80, found: false },
+  { id: 1, x: 30, y: 40, radius: 30 }, // x: 30%, y: 40%
+  { id: 2, x: 70, y: 50, radius: 30 },
+  { id: 3, x: 50, y: 80, radius: 30 },
 ]
+
+// Gambar dummy dari Unsplash (bebas royalti) untuk testing
+const IMG_ASLI = "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=800&q=80"
+const IMG_MODIF = "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=800&q=80" // Sementara sama dulu
 
 export default function Game({ stageId, onComplete, onExit }: Props) {
   const [foundIds, setFoundIds] = useState<number[]>([])
@@ -20,13 +26,15 @@ export default function Game({ stageId, onComplete, onExit }: Props) {
 
   const handleImageClick = (e: React.MouseEvent<HTMLDivElement>) => {
     const rect = e.currentTarget.getBoundingClientRect()
+    // Hitung persentase klik terhadap lebar/tinggi gambar
     const x = ((e.clientX - rect.left) / rect.width) * 100
     const y = ((e.clientY - rect.top) / rect.height) * 100
 
+    // Cari apakah klik kena area perbedaan (toleransi kelipatan radius)
     const hit = DIFFERENCES.find(d => 
       !foundIds.includes(d.id) && 
-      Math.abs(d.x - x) < 10 && 
-      Math.abs(d.y - y) < 10
+      Math.abs(d.x - x) < (d.radius / rect.width) * 100 && 
+      Math.abs(d.y - y) < (d.radius / rect.height) * 100
     )
 
     if (hit) {
@@ -40,49 +48,53 @@ export default function Game({ stageId, onComplete, onExit }: Props) {
           onComplete({ score: score + 10, pointsEarned: 10, duration })
         }, 500)
       }
+    } else {
+      // (Opsional) Efek kalau salah klik: kurangi skor atau kasih getar
+      // setScore(s => Math.max(0, s - 2)) 
     }
   }
 
   return (
     <div className="min-h-screen bg-gray-100 p-4 flex flex-col">
-      {/* Header Game */}
       <div className="flex justify-between items-center mb-4 bg-white p-4 rounded-xl shadow">
-        <button onClick={onExit} className="text-gray-500 font-bold">← Keluar</button>
+        <button onClick={onExit} className="text-gray-500 font-bold hover:text-red-600">← Keluar</button>
         <div className="text-center">
-            <h2 className="font-bold">Cari Perbedaan - Stage {stageId}</h2>
-            <p className="text-sm text-red-600 font-bold">{foundIds.length} / {DIFFERENCES.length} Ditemukan</p>
+          <h2 className="font-bold">Cari Perbedaan</h2>
+          <p className="text-xs text-gray-500">Stage {stageId}</p>
+          <p className="text-sm text-red-600 font-bold">{foundIds.length} / {DIFFERENCES.length} Ditemukan</p>
         </div>
         <div className="font-bold text-blue-600">Skor: {score}</div>
       </div>
 
-      {/* Area Gambar - Responsive (Atas-Bawah di HP, Kiri-Kanan di PC) */}
       <div className="flex-1 flex flex-col md:flex-row gap-4 max-w-4xl mx-auto w-full">
         
-        {/* Gambar Kiri (Area Klik) */}
-        {/* Gunakan aspect-[4/3] atau rasio lain agar tingginya proporsional, tidak gepeng */}
+        {/* Gambar Kiri (Bisa Diklik) */}
         <div 
           onClick={handleImageClick}
-          className="flex-1 w-full min-h-[250px] md:min-h-0 bg-gray-300 rounded-xl relative cursor-crosshair overflow-hidden border-4 border-white shadow-inner flex items-center justify-center aspect-video md:aspect-auto"
+          className="flex-1 w-full relative cursor-crosshair overflow-hidden border-4 border-white shadow-lg rounded-xl bg-gray-200"
         >
-          <span className="text-gray-500 text-sm text-center px-4 font-medium">Gambar Asli<br/>(Klik yang beda)</span>
+          <img src={IMG_ASLI} alt="Gambar Asli" className="w-full h-full object-cover" />
           
+          {/* Tanda Silang (X) jika area ditemukan */}
           {DIFFERENCES.map(d => foundIds.includes(d.id) && (
             <div 
               key={d.id}
-              className="absolute w-10 h-10 md:w-12 md:h-12 border-4 border-red-500 rounded-full -translate-x-1/2 -translate-y-1/2 animate-ping-once"
+              className="absolute border-4 border-red-500 rounded-full -translate-x-1/2 -translate-y-1/2 w-12 h-12 flex items-center justify-center bg-red-500/20"
               style={{ left: `${d.x}%`, top: `${d.y}%` }}
-            />
+            >
+              <span className="text-red-600 font-bold text-xl">X</span>
+            </div>
           ))}
         </div>
 
-        {/* Gambar Kanan (Acuan) */}
-        <div className="flex-1 w-full min-h-[250px] md:min-h-0 bg-gray-300 rounded-xl relative overflow-hidden border-4 border-white shadow-inner flex items-center justify-center aspect-video md:aspect-auto">
-           <span className="text-gray-500 text-sm text-center px-4 font-medium">Gambar Modifikasi</span>
+        {/* Gambar Kanan (Acuan, Tidak bisa diklik) */}
+        <div className="flex-1 w-full relative overflow-hidden border-4 border-white shadow-lg rounded-xl bg-gray-200 pointer-events-none">
+           <img src={IMG_MODIF} alt="Gambar Modifikasi" className="w-full h-full object-cover" />
         </div>
       </div>
       
       <p className="text-center text-xs text-gray-400 mt-4">
-        *Ini masih menggunakan placeholder. Nanti gambar akan diganti dengan mobil Daihatsu.
+        *Ini menggunakan gambar dummy dari Unsplash. Klik di sekitar roda belakang, spion, atau lampu depan untuk testing.
       </p>
     </div>
   )
