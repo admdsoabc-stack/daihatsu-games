@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { signOut } from '../lib/auth'
-import { GAMES } from '../games/registry' // Import daftar game
+import { saveGameResult } from '../lib/gameApi' // Import fungsi baru
+import { GAMES } from '../games/registry'
 
 type Profile = {
   full_name: string
@@ -13,33 +14,50 @@ type Profile = {
 
 export default function Home() {
   const [profile, setProfile] = useState<Profile | null>(null)
-  const [activeGame, setActiveGame] = useState<string | null>(null) // State buat buka game
+  const [activeGame, setActiveGame] = useState<string | null>(null)
+
+  // Pindahkan fungsi load profil ke luar useEffect agar bisa dipanggil ulang
+  const loadProfile = async () => {
+    const { data: { user } } = await supabase.auth.getUser()
+    if (!user) return
+    const { data } = await supabase
+      .from('profiles')
+      .select('full_name, email, points_balance, license_plate, vehicle_model')
+      .eq('id', user.id)
+      .maybeSingle()
+    setProfile(data as Profile)
+  }
 
   useEffect(() => {
-    const load = async () => {
-      const { data: { user } } = await supabase.auth.getUser()
-      if (!user) return
-      const { data } = await supabase
-        .from('profiles')
-        .select('full_name, email, points_balance, license_plate, vehicle_model')
-        .eq('id', user.id)
-        .maybeSingle()
-      setProfile(data as Profile)
-    }
-    load()
+    loadProfile()
   }, [])
 
-  const handleGameComplete = (result: any) => {
-    // Nanti di Step 11 kita akan simpan poin ini ke database lewat RPC
-    console.log('Game selesai!', result)
-    alert(`Hebat! Kamu menyelesaikan game dan mendapat ${result.pointsEarned} poin. (Penyimpanan poin ke DB belum diaktifkan).`)
+  const handleGameComplete = async (result: any) => {
+    try {
+      // 1. Simpan ke database lewat RPC
+      const response = await saveGameResult(
+        activeGame!, // id game (misal: 'spot_difference')
+        1,           // stageId
+        result.score,
+        result.duration
+      )
+
+      if (response?.success) {
+        alert(`Hebat! Kamu mendapat ${response.points_earned} poin.`)
+        // 2. Refresh data profil agar poin di layar terupdate
+        await loadProfile() 
+      } else {
+        alert('Game selesai, tapi poin gagal disimpan (mungkin limit harian).')
+      }
+    } catch (err) {
+      alert('Terjadi kesalahan sistem saat menyimpan poin.')
+    }
+    
     setActiveGame(null) // Kembali ke Home
   }
 
-  // Cari game yang sedang aktif
   const CurrentGame = GAMES.find(g => g.id === activeGame)?.component
 
-  // Jika ada game yang sedang dimainkan, tampilkan layarnya (Full Screen)
   if (CurrentGame) {
     return (
       <CurrentGame 
@@ -59,7 +77,6 @@ export default function Home() {
               <p className="text-sm text-gray-500">Selamat datang,</p>
               <h1 className="text-xl font-bold text-gray-800">{profile?.full_name ?? '...'}</h1>
             </div>
-            {/* Tombol Logout yang sudah kamu perbaiki tetap aman di sini */}
             <button
               onClick={(e) => {
                   e.preventDefault() 
@@ -80,7 +97,6 @@ export default function Home() {
           </div>
         </div>
 
-        {/* Area Game yang baru */}
         <h2 className="text-lg font-bold text-gray-800 mb-3 mt-6">Pilih Game</h2>
         <div className="grid grid-cols-1 gap-3">
           {GAMES.map(game => (
