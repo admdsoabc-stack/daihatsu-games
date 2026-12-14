@@ -1,54 +1,48 @@
-import { useEffect, useState } from 'react';
-import { supabase } from './lib/supabase';
-import type { User } from '@supabase/supabase-js';
+import { useEffect, useState } from 'react'
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
+import { supabase } from './lib/supabase'
+import Login from './pages/Login'
+import CompleteProfile from './pages/CompleteProfile'
+import Home from './pages/Home'
+import ProtectedRoute from './components/ProtectedRoute'
 
 export default function App() {
-  const [user, setUser] = useState<User | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [ready, setReady] = useState(false)
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => {
-      setUser(data.session?.user ?? null);
-      setLoading(false);
-    });
+    supabase.auth.getSession().then(() => setReady(true))
+    const { data: sub } = supabase.auth.onAuthStateChange(() => {
+      setReady(true)
+    })
+    return () => sub.subscription.unsubscribe()
+  }, [])
 
-    const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
-      setUser(session?.user ?? null);
-    });
-
-    return () => sub.subscription.unsubscribe();
-  }, []);
-
-  const login = async () => {
-    await supabase.auth.signInWithOAuth({
-      provider: 'google',
-      options: { redirectTo: window.location.origin },
-    });
-  };
-
-  const logout = async () => {
-    await supabase.auth.signOut();
-  };
-
-  if (loading) return <p style={{ padding: 20 }}>Loading...</p>;
+  if (!ready) {
+    return <div style={{ padding: 24 }}>Loading...</div>
+  }
 
   return (
-    <div style={{ padding: 20, fontFamily: 'sans-serif' }}>
-      <h1>🚗 Daihatsu Games — Test Login</h1>
-      {user ? (
-        <>
-          <p>✅ Login berhasil sebagai:</p>
-          <p>
-            <strong>{user.email}</strong>
-          </p>
-          <p>Nama: {user.user_metadata?.full_name ?? '-'}</p>
-          <button onClick={logout}>Logout</button>
-        </>
-      ) : (
-        <button onClick={login} style={{ padding: '10px 20px', fontSize: 16 }}>
-          Login dengan Google
-        </button>
-      )}
-    </div>
-  );
+    <BrowserRouter>
+      <Routes>
+        <Route path="/login" element={<Login />} />
+        <Route
+          path="/complete-profile"
+          element={
+            <ProtectedRoute requireProfile={false}>
+              <CompleteProfile />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/"
+          element={
+            <ProtectedRoute>
+              <Home />
+            </ProtectedRoute>
+          }
+        />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </BrowserRouter>
+  )
 }
