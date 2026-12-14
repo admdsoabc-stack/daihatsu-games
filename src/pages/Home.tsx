@@ -38,7 +38,7 @@ export default function Home() {
             </div>
             <button
               onClick={signOut}
-              className="text-sm text-gray-400 hover:text-red-600"
+              className="text-sm text-gray-400 hover:text-red-600 border border-gray-200 px-3 py-1 rounded-lg transition"
             >
               Logout
             </button>

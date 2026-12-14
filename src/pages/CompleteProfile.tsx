@@ -26,7 +26,10 @@ export default function CompleteProfile() {
         .maybeSingle()
 
       if (profile?.profile_completed) {
-        navigate('/')
+        // Beri jeda 500ms agar data database selesai commit, lalu reload bersih
+        setTimeout(() => {
+            window.location.href = '/'
+        }, 500)
         return
       }
 
