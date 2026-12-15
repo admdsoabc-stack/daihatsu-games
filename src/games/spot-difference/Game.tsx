@@ -1,56 +1,55 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import type { GameResult } from '../types'
 
-type Props = {
-  stageId: number;
-  onComplete: (result: GameResult) => void;
-  onExit: () => void;
-}
-
-// Koordinat (persentase) tempat perbedaan berada.
-// Nanti ini disesuaikan dengan gambar mobil Daihatsu asli.
-const DIFFERENCES = [
-  { id: 1, x: 30, y: 40, radius: 30 }, // x: 30%, y: 40%
-  { id: 2, x: 70, y: 50, radius: 30 },
-  { id: 3, x: 50, y: 80, radius: 30 },
-]
-
-// Gambar dummy dari Unsplash (bebas royalti) untuk testing
-const IMG_ASLI = "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=800&q=80"
-const IMG_MODIF = "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=800&q=80" // Sementara sama dulu
+// ... (DIFFERENCES dan IMG_ASLI tetap sama) ...
 
 export default function Game({ stageId, onComplete, onExit }: Props) {
   const [foundIds, setFoundIds] = useState<number[]>([])
   const [startTime] = useState(Date.now())
   const [score, setScore] = useState(0)
+  const [lives, setLives] = useState(5) // <-- Nyawa awal 5
+  const [gameOver, setGameOver] = useState(false)
 
+  // Fungsi saat gambar diklik
   const handleImageClick = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (gameOver) return; // Kalau sudah game over, abaikan klik
+
     const rect = e.currentTarget.getBoundingClientRect()
-    // Hitung persentase klik terhadap lebar/tinggi gambar
     const x = ((e.clientX - rect.left) / rect.width) * 100
     const y = ((e.clientY - rect.top) / rect.height) * 100
 
-    // Cari apakah klik kena area perbedaan (toleransi kelipatan radius)
     const hit = DIFFERENCES.find(d => 
       !foundIds.includes(d.id) && 
-      Math.abs(d.x - x) < (d.radius / rect.width) * 100 && 
-      Math.abs(d.y - y) < (d.radius / rect.height) * 100
+      Math.abs(d.x - x) < 10 && 
+      Math.abs(d.y - y) < 10
     )
 
     if (hit) {
+      // BENAR: Tambah skor
       const newFound = [...foundIds, hit.id]
       setFoundIds(newFound)
       setScore(s => s + 10)
 
       if (newFound.length === DIFFERENCES.length) {
+        // MENANG
         const duration = Math.floor((Date.now() - startTime) / 1000)
         setTimeout(() => {
           onComplete({ score: score + 10, pointsEarned: 10, duration })
         }, 500)
       }
     } else {
-      // (Opsional) Efek kalau salah klik: kurangi skor atau kasih getar
-      // setScore(s => Math.max(0, s - 2)) 
+      // SALAH: Kurangi nyawa
+      const newLives = lives - 1
+      setLives(newLives)
+      
+      if (newLives === 0) {
+        setGameOver(true)
+        // Beri jeda 2 detik sebelum keluar, biar user sadar
+        setTimeout(() => {
+          // Kirim score 0, poin 0 (Gagal)
+          onComplete({ score: 0, pointsEarned: 0, duration: 0 })
+        }, 2000)
+      }
     }
   }
 
@@ -63,39 +62,38 @@ export default function Game({ stageId, onComplete, onExit }: Props) {
           <p className="text-xs text-gray-500">Stage {stageId}</p>
           <p className="text-sm text-red-600 font-bold">{foundIds.length} / {DIFFERENCES.length} Ditemukan</p>
         </div>
-        <div className="font-bold text-blue-600">Skor: {score}</div>
+        <div className="text-right">
+          <div className="font-bold text-blue-600">Skor: {score}</div>
+          <div className="text-red-500 font-bold text-sm">
+            {Array(lives).fill('❤️').join('')} 
+            {Array(5 - lives).fill('🖤').join('')}
+          </div>
+        </div>
       </div>
 
-      <div className="flex-1 flex flex-col md:flex-row gap-4 max-w-4xl mx-auto w-full">
-        
-        {/* Gambar Kiri (Bisa Diklik) */}
+      <div className="flex-1 flex flex-col md:flex-row gap-4 max-w-4xl mx-auto w-full relative">
+        {/* Gambar Kiri */}
         <div 
           onClick={handleImageClick}
-          className="flex-1 w-full relative cursor-crosshair overflow-hidden border-4 border-white shadow-lg rounded-xl bg-gray-200"
+          className={`flex-1 w-full relative cursor-crosshair overflow-hidden border-4 border-white shadow-lg rounded-xl bg-gray-200 ${gameOver ? 'opacity-50' : ''}`}
         >
           <img src={IMG_ASLI} alt="Gambar Asli" className="w-full h-full object-cover" />
-          
-          {/* Tanda Silang (X) jika area ditemukan */}
-          {DIFFERENCES.map(d => foundIds.includes(d.id) && (
-            <div 
-              key={d.id}
-              className="absolute border-4 border-red-500 rounded-full -translate-x-1/2 -translate-y-1/2 w-12 h-12 flex items-center justify-center bg-red-500/20"
-              style={{ left: `${d.x}%`, top: `${d.y}%` }}
-            >
-              <span className="text-red-600 font-bold text-xl">X</span>
-            </div>
-          ))}
+          {/* ... (render tanda silang X tetap sama) ... */}
         </div>
 
-        {/* Gambar Kanan (Acuan, Tidak bisa diklik) */}
+        {/* Gambar Kanan */}
         <div className="flex-1 w-full relative overflow-hidden border-4 border-white shadow-lg rounded-xl bg-gray-200 pointer-events-none">
            <img src={IMG_MODIF} alt="Gambar Modifikasi" className="w-full h-full object-cover" />
         </div>
+
+        {/* Overlay Game Over */}
+        {gameOver && (
+          <div className="absolute inset-0 bg-black/60 flex flex-col items-center justify-center rounded-xl z-10">
+            <h2 className="text-white text-3xl font-bold mb-2">GAME OVER</h2>
+            <p className="text-gray-200">Nyawa habis! Poin tidak didapat.</p>
+          </div>
+        )}
       </div>
-      
-      <p className="text-center text-xs text-gray-400 mt-4">
-        *Ini menggunakan gambar dummy dari Unsplash. Klik di sekitar roda belakang, spion, atau lampu depan untuk testing.
-      </p>
     </div>
   )
 }

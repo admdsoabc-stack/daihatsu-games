@@ -8,6 +8,7 @@ type Profile = {
   full_name: string
   email: string
   points_balance: number
+  credits: number // <-- Tambahan baru
   license_plate: string
   vehicle_model: string
 }
@@ -31,6 +32,28 @@ export default function Home() {
   useEffect(() => {
     loadProfile()
   }, [])
+
+  const startGame = async (gameId: string) => {
+    if ((profile?.credits ?? 0) <= 0) {
+      alert('Credit habis! Silakan hubungi Service Advisor (SA) untuk menambah credit.')
+      return
+    }
+  
+    // Potong 1 credit di database
+    const { data: { user } } = await supabase.auth.getUser()
+    if (!user) return
+  
+    const { error } = await supabase
+      .from('profiles')
+      .update({ credits: (profile?.credits || 1) - 1 })
+      .eq('id', user.id)
+  
+    if (!error) {
+      // Refresh profil agar tampilan credit berkurang, lalu buka game
+      await loadProfile()
+      setActiveGame(gameId)
+    }
+  }
 
   const handleGameComplete = async (result: any) => {
     try {
@@ -94,6 +117,10 @@ export default function Home() {
           <div className="mt-4 text-sm text-gray-600 space-y-1">
             <p>🚗 {profile?.vehicle_model ?? '-'}</p>
             <p>🔖 {profile?.license_plate ?? '-'}</p>
+          </div>
+          <div className="bg-blue-50 rounded-xl p-4 mt-3">
+            <p className="text-sm text-blue-600 font-medium">Sisa Kesempatan Main (Credit)</p>
+            <p className="text-3xl font-bold text-blue-700">{profile?.credits ?? 0}x</p>
           </div>
         </div>
 
