@@ -53,6 +53,13 @@ export default function Home() {
   }
 
   const handleGameComplete = async (result: any) => {
+    // Kalau game over (skor 0), tidak perlu panggil RPC
+    if (result.score <= 0) {
+      alert('Game Over! Nyawa habis, poin tidak didapat. Coba lagi ya!')
+      setActiveGame(null)
+      return
+    }
+  
     try {
       const response = await saveGameResult(
         activeGame!,
@@ -60,17 +67,17 @@ export default function Home() {
         result.score,
         result.duration
       )
-
+  
       if (response?.success) {
-        alert(`Hebat! Kamu mendapat ${response.points_earned} poin.`)
+        alert(`Hebat! Kamu menyelesaikan game dan mendapat ${response.points_earned} poin!`)
         await loadProfile()
       } else {
-        alert('Game selesai, tapi poin gagal disimpan (mungkin limit harian).')
+        alert(`Game selesai, tapi poin gagal disimpan: ${response?.reason ?? 'unknown'}`)
       }
     } catch (err) {
       alert('Terjadi kesalahan sistem saat menyimpan poin.')
     }
-
+  
     setActiveGame(null)
   }
 
