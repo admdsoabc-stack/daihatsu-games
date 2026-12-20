@@ -34,6 +34,24 @@ export default function Home() {
   useEffect(() => {
     loadProfile()
   }, [])
+  useEffect(() => {
+    const init = async () => {
+      await loadProfile()
+  
+      const pendingCode = localStorage.getItem('pending_voucher_code')
+      if (pendingCode) {
+        localStorage.removeItem('pending_voucher_code')
+        const { data, error } = await supabase.rpc('redeem_voucher', {
+          p_code: pendingCode
+        })
+        if (!error && data?.success) {
+          alert(`🎉 Voucher ${pendingCode} berhasil diklaim! +${data.points} poin`)
+          await loadProfile()
+        }
+      }
+    }
+    init()
+  }, [])
 
   const startGame = async (gameId: string) => {
     if ((profile?.credits ?? 0) <= 0) {

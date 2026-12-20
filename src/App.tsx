@@ -7,6 +7,7 @@ import Home from './pages/Home'
 import Cashier from './pages/Cashier'
 import Rewards from './pages/Rewards'
 import ProtectedRoute from './components/ProtectedRoute'
+import Redeem from './pages/Redeem'
 
 export default function App() {
   const [ready, setReady] = useState(false)
@@ -57,6 +58,14 @@ export default function App() {
             <ProtectedRoute>
               <Rewards />
             </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/redeem"
+          element={
+          <ProtectedRoute>
+            <Redeem />
+          </ProtectedRoute>
           }
         />
         <Route path="*" element={<Navigate to="/" replace />} />

@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useRef } from 'react'
+import QRCode from 'qrcode'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { signOut } from '../lib/auth'
@@ -20,6 +21,7 @@ export default function Cashier() {
   const [tab, setTab] = useState<Tab>('credit')
   const [role, setRole] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
+  const qrRef = useRef<HTMLCanvasElement>(null)
 
   // Form credit
   const [creditEmail, setCreditEmail] = useState('')
@@ -64,6 +66,15 @@ export default function Cashier() {
   useEffect(() => {
     if (tab === 'redemptions') loadRedemptions()
   }, [tab])
+
+  // Generate QR setiap voucherResult berubah
+  useEffect(() => {
+    if (voucherResult && qrRef.current) {
+      const redeemUrl = `${window.location.origin}/redeem?code=${voucherResult.code}`
+      QRCode.toCanvas(qrRef.current, redeemUrl, { width: 220, margin: 1 })
+        .catch(err => console.error('QR error:', err))
+    }
+  }, [voucherResult])
 
   const handleAddCredit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -193,7 +204,13 @@ export default function Cashier() {
                 <p className="text-sm text-green-700">✅ Voucher berhasil dibuat!</p>
                 <p className="text-3xl font-bold text-green-900 my-2 tracking-wider">{voucherResult.code}</p>
                 <p className="text-sm text-green-700">Poin: <b>{voucherResult.points}</b></p>
-                <p className="text-xs text-gray-500 mt-2">Berikan kode ini ke customer untuk diinput di aplikasi.</p>
+                
+                <div className="mt-3 bg-white inline-block p-2 rounded-lg">
+                  <canvas ref={qrRef} />
+                </div>
+                <p className="text-xs text-gray-500 mt-2">
+                  Customer scan QR pakai kamera HP (Google Lens / kamera bawaan), atau ketik kode di menu Tukar Poin.
+                </p>
               </div>
             )}
             <button type="submit" className="w-full bg-red-600 text-white py-2 rounded-lg font-semibold">Generate Voucher</button>
