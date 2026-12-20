@@ -4,6 +4,7 @@ import { supabase } from './lib/supabase'
 import Login from './pages/Login'
 import CompleteProfile from './pages/CompleteProfile'
 import Home from './pages/Home'
+import Cashier from './pages/Cashier'
 import ProtectedRoute from './components/ProtectedRoute'
 
 export default function App() {
@@ -41,6 +42,14 @@ export default function App() {
             </ProtectedRoute>
           }
         />
+        <Route
+          path="/cashier"
+          element={
+            <ProtectedRoute>
+              <Cashier />
+            </ProtectedRoute>
+          }
+/>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>

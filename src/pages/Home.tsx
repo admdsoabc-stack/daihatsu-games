@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { signOut } from '../lib/auth'
 import { saveGameResult } from '../lib/gameApi'
@@ -11,9 +12,11 @@ type Profile = {
   credits: number
   license_plate: string
   vehicle_model: string
+  role: string
 }
 
 export default function Home() {
+  const navigate = useNavigate()
   const [profile, setProfile] = useState<Profile | null>(null)
   const [activeGame, setActiveGame] = useState<string | null>(null)
 
@@ -22,7 +25,7 @@ export default function Home() {
     if (!user) return
     const { data } = await supabase
       .from('profiles')
-      .select('full_name, email, points_balance, credits, license_plate, vehicle_model')
+      .select('full_name, email, points_balance, credits, license_plate, vehicle_model, role')
       .eq('id', user.id)
       .maybeSingle()
     setProfile(data as Profile)
@@ -53,13 +56,12 @@ export default function Home() {
   }
 
   const handleGameComplete = async (result: any) => {
-    // Kalau game over (skor 0), tidak perlu panggil RPC
     if (result.score <= 0) {
       alert('Game Over! Nyawa habis, poin tidak didapat. Coba lagi ya!')
       setActiveGame(null)
       return
     }
-  
+
     try {
       const response = await saveGameResult(
         activeGame!,
@@ -67,7 +69,7 @@ export default function Home() {
         result.score,
         result.duration
       )
-  
+
       if (response?.success) {
         alert(`Hebat! Kamu menyelesaikan game dan mendapat ${response.points_earned} poin!`)
         await loadProfile()
@@ -77,7 +79,7 @@ export default function Home() {
     } catch (err) {
       alert('Terjadi kesalahan sistem saat menyimpan poin.')
     }
-  
+
     setActiveGame(null)
   }
 
@@ -127,6 +129,15 @@ export default function Home() {
             <p>🚗 {profile?.vehicle_model ?? '-'}</p>
             <p>🔖 {profile?.license_plate ?? '-'}</p>
           </div>
+
+          {(profile?.role === 'cashier' || profile?.role === 'admin') && (
+            <button
+              onClick={() => navigate('/cashier')}
+              className="w-full mt-4 bg-red-600 hover:bg-red-700 text-white font-semibold py-2 rounded-lg transition"
+            >
+              🧑‍💼 Panel Kasir
+            </button>
+          )}
         </div>
 
         <h2 className="text-lg font-bold text-gray-800 mb-3 mt-6">Pilih Game</h2>
