@@ -118,6 +118,12 @@ export default function Home() {
           <div className="bg-red-50 rounded-xl p-4">
             <p className="text-sm text-red-600 font-medium">Poin Kamu</p>
             <p className="text-3xl font-bold text-red-700">{profile?.points_balance ?? 0}</p>
+            <button
+              onClick={() => navigate('/rewards')}
+              className="w-full mt-3 bg-white border-2 border-red-600 text-red-600 hover:bg-red-50 font-semibold py-2 rounded-lg transition"
+            >
+              🎁 Tukar Poin & Voucher
+            </button>
           </div>
 
           <div className="bg-blue-50 rounded-xl p-4 mt-3">

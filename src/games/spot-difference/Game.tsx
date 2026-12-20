@@ -79,11 +79,12 @@ export default function Game({ stageId, onComplete, onExit }: Props) {
       </div>
 
       <div className="flex-1 flex flex-col md:flex-row gap-4 max-w-4xl mx-auto w-full relative">
+        {/* Gambar Kiri — bisa diklik */}
         <div
           onClick={handleImageClick}
           className={`flex-1 w-full relative cursor-crosshair overflow-hidden border-4 border-white shadow-lg rounded-xl bg-gray-200 ${gameOver ? 'opacity-50' : ''}`}
         >
-          <img src={IMG_ASLI} alt="Gambar Asli" className="w-full h-full object-cover" />
+          <img src={IMG_ASLI} alt="Gambar Asli" className="w-full h-full object-cover" draggable={false} />
           {DIFFERENCES.map(d => foundIds.includes(d.id) && (
             <div
               key={d.id}
@@ -95,8 +96,21 @@ export default function Game({ stageId, onComplete, onExit }: Props) {
           ))}
         </div>
 
-        <div className="flex-1 w-full relative overflow-hidden border-4 border-white shadow-lg rounded-xl bg-gray-200 pointer-events-none">
-          <img src={IMG_MODIF} alt="Gambar Modifikasi" className="w-full h-full object-cover" />
+        {/* Gambar Kanan — juga bisa diklik */}
+        <div
+          onClick={handleImageClick}
+          className={`flex-1 w-full relative cursor-crosshair overflow-hidden border-4 border-white shadow-lg rounded-xl bg-gray-200 ${gameOver ? 'opacity-50' : ''}`}
+        >
+          <img src={IMG_MODIF} alt="Gambar Modifikasi" className="w-full h-full object-cover" draggable={false} />
+          {DIFFERENCES.map(d => foundIds.includes(d.id) && (
+            <div
+              key={d.id}
+              className="absolute border-4 border-blue-500 rounded-full -translate-x-1/2 -translate-y-1/2 w-12 h-12 flex items-center justify-center bg-blue-500/20"
+              style={{ left: `${d.x}%`, top: `${d.y}%` }}
+            >
+              <span className="text-blue-600 font-bold text-xl">X</span>
+            </div>
+          ))}
         </div>
 
         {gameOver && (

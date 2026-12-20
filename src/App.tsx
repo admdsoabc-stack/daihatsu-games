@@ -5,6 +5,7 @@ import Login from './pages/Login'
 import CompleteProfile from './pages/CompleteProfile'
 import Home from './pages/Home'
 import Cashier from './pages/Cashier'
+import Rewards from './pages/Rewards'
 import ProtectedRoute from './components/ProtectedRoute'
 
 export default function App() {
@@ -49,7 +50,15 @@ export default function App() {
               <Cashier />
             </ProtectedRoute>
           }
-/>
+        />
+        <Route
+          path="/rewards"
+          element={
+            <ProtectedRoute>
+              <Rewards />
+            </ProtectedRoute>
+          }
+        />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>
