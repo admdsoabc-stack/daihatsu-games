@@ -182,7 +182,9 @@ export default function Cashier() {
         {tab === 'voucher' && (
           <form onSubmit={handleGenerateVoucher} className="bg-white rounded-2xl shadow p-6 space-y-4">
             <h2 className="font-bold">Generate Voucher Pembelian</h2>
-            <p className="text-xs text-gray-500">Min. belanja Rp 100.000 = 20 poin</p>
+            <p className="text-xs text-gray-500">
+              Min. belanja Rp 100.000 • 10 poin per Rp 100.000 • Bonus +25 poin tiap Rp 500.000
+            </p>
             <div>
               <label className="block text-sm text-gray-600 mb-1">Email Customer</label>
               <input type="email" value={voucherEmail} onChange={e=>setVoucherEmail(e.target.value)}
@@ -203,7 +205,14 @@ export default function Cashier() {
               <div className="bg-green-50 border-2 border-green-500 rounded-lg p-4 text-center">
                 <p className="text-sm text-green-700">✅ Voucher berhasil dibuat!</p>
                 <p className="text-3xl font-bold text-green-900 my-2 tracking-wider">{voucherResult.code}</p>
-                <p className="text-sm text-green-700">Poin: <b>{voucherResult.points}</b></p>
+                <div className="text-sm text-green-700 space-y-1">
+                  <p>Total Poin: <b>{voucherResult.points}</b></p>
+                  {(voucherResult as any).points_base !== undefined && (
+                    <p className="text-xs text-green-600">
+                      (Dasar: {(voucherResult as any).points_base} + Bonus: {(voucherResult as any).points_bonus})
+                    </p>
+                  )}
+                </div>
                 
                 <div className="mt-3 bg-white inline-block p-2 rounded-lg">
                   <canvas ref={qrRef} />
