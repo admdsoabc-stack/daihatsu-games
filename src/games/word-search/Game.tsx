@@ -28,6 +28,18 @@ export default function Game({ stageId, onComplete, onExit }: Props) {
   const [wrongCount, setWrongCount] = useState(0)
   const [showHint, setShowHint] = useState(false)
   const completedRef = useRef(false)
+  const handleExit = () => {
+  if (gameWon || gameOver) {
+    onExit()
+    return
+  }
+  const confirmExit = confirm(
+    'Yakin keluar? Credit sudah terpotong dan poin tidak akan didapat.'
+  )
+  if (confirmExit) {
+    onExit()
+  }
+}
 
   // Timer countdown
   useEffect(() => {
@@ -143,7 +155,7 @@ export default function Game({ stageId, onComplete, onExit }: Props) {
     <div className="min-h-screen bg-gray-100 p-4 flex flex-col">
       {/* Header */}
       <div className="flex justify-between items-center mb-4 bg-white p-4 rounded-xl shadow">
-        <button onClick={onExit} className="text-gray-500 font-bold hover:text-red-600">← Keluar</button>
+        <button onClick={handleExit} className="text-gray-500 font-bold hover:text-red-600">← Keluar</button>
         <div className="text-center">
           <h2 className="font-bold">Cari Kata</h2>
           <p className="text-xs text-gray-500">Stage {stageId}</p>
