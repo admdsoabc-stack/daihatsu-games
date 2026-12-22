@@ -1,5 +1,6 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import type { GameResult } from '../types'
+import { playSuccess, playWrong, playWin, playGameOver, startBgm, stopBgm } from '../../lib/sounds'
 
 type Props = {
   stageId: number;
@@ -22,6 +23,11 @@ export default function Game({ stageId, onComplete, onExit }: Props) {
   const [score, setScore] = useState(0)
   const [lives, setLives] = useState(5)
   const [gameOver, setGameOver] = useState(false)
+
+  useEffect(() => {
+    startBgm()
+    return () => stopBgm()
+  }, [])
 
   const handleExit = () => {
     const allFound = foundIds.length === DIFFERENCES.length
@@ -53,6 +59,7 @@ export default function Game({ stageId, onComplete, onExit }: Props) {
     if (hit) {
       const newFound = [...foundIds, hit.id]
       setFoundIds(newFound)
+      playSuccess()
       setScore(s => s + 10)
 
       if (newFound.length === DIFFERENCES.length) {
@@ -63,9 +70,11 @@ export default function Game({ stageId, onComplete, onExit }: Props) {
       }
     } else {
       const newLives = lives - 1
+      playWrong()
       setLives(newLives)
 
       if (newLives === 0) {
+        playGameOver()
         setGameOver(true)
         setTimeout(() => {
           onComplete({ score: 0, pointsEarned: 0, duration: 0 })
