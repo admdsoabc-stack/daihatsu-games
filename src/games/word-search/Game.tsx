@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useEffect, useRef } from 'react'
 import type { GameResult } from '../types'
 import { generateGrid, type PlacedWord } from './words'
 
@@ -10,37 +10,76 @@ type Props = {
 
 type Cell = { row: number; col: number }
 
+const GAME_DURATION = 120 // detik (2 menit)
+const PENALTY_SECONDS = 5
+const WRONG_THRESHOLD = 2 // setelah 2x salah, tampilkan petunjuk
+
 export default function Game({ stageId, onComplete, onExit }: Props) {
-  const [seed] = useState(0)
-  const { grid, placed: initialPlaced } = useMemo(() => generateGrid(4), [seed])
+  const { grid, placed: initialPlaced } = useMemo(() => generateGrid(4), [stageId])
   const [placed, setPlaced] = useState<PlacedWord[]>(initialPlaced)
   const [selectedStart, setSelectedStart] = useState<Cell | null>(null)
   const [selectedEnd, setSelectedEnd] = useState<Cell | null>(null)
-  const [lives, setLives] = useState(5)
   const [score, setScore] = useState(0)
   const [gameOver, setGameOver] = useState(false)
+  const [gameWon, setGameWon] = useState(false)
   const [startTime] = useState(Date.now())
   const [wrongCell, setWrongCell] = useState<Cell | null>(null)
+  const [timeLeft, setTimeLeft] = useState(GAME_DURATION)
+  const [wrongCount, setWrongCount] = useState(0)
+  const [showHint, setShowHint] = useState(false)
+  const completedRef = useRef(false)
 
-  // Daftar sel yang sedang dipilih (untuk highlight visual)
+  // Timer countdown
+  useEffect(() => {
+    if (gameOver || gameWon) return
+
+    const interval = setInterval(() => {
+      setTimeLeft(t => {
+        if (t <= 1) {
+          clearInterval(interval)
+          return 0
+        }
+        return t - 1
+      })
+    }, 1000)
+
+    return () => clearInterval(interval)
+  }, [gameOver, gameWon])
+
+  // Cek waktu habis
+  useEffect(() => {
+    if (timeLeft === 0 && !gameWon && !gameOver && !completedRef.current) {
+      completedRef.current = true
+      setGameOver(true)
+      setTimeout(() => {
+        onComplete({ score: 0, pointsEarned: 0, duration: GAME_DURATION })
+      }, 2000)
+    }
+  }, [timeLeft, gameWon, gameOver, onComplete])
+
+  // Auto-hide hint setelah 5 detik
+  useEffect(() => {
+    if (!showHint) return
+    const t = setTimeout(() => setShowHint(false), 5000)
+    return () => clearTimeout(t)
+  }, [showHint])
+
   const selectedCells: Cell[] = useMemo(() => {
     if (!selectedStart || !selectedEnd) return []
     return getLineCells(selectedStart, selectedEnd)
   }, [selectedStart, selectedEnd])
 
   const handleCellClick = (row: number, col: number) => {
-    if (gameOver) return
+    if (gameOver || gameWon) return
 
     if (!selectedStart) {
       setSelectedStart({ row, col })
       return
     }
 
-    // Klik kedua
     const end = { row, col }
     setSelectedEnd(end)
 
-    // Cari kata yang cocok
     const matched = findMatchingWord(placed, selectedStart, end)
 
     setTimeout(() => {
@@ -50,23 +89,29 @@ export default function Game({ stageId, onComplete, onExit }: Props) {
         )
         setPlaced(newPlaced)
         setScore(s => s + 10)
+        setWrongCount(0)
+        setShowHint(false)
 
-        if (newPlaced.every(p => p.found)) {
+        if (newPlaced.every(p => p.found) && !completedRef.current) {
+          completedRef.current = true
+          setGameWon(true)
           const duration = Math.floor((Date.now() - startTime) / 1000)
-          onComplete({ score: score + 10, pointsEarned: 10, duration })
+          setTimeout(() => {
+            onComplete({ score: score + 10, pointsEarned: 10, duration })
+          }, 1000)
         }
       } else {
-        // Salah
-        const newLives = lives - 1
-        setLives(newLives)
+        // Salah: kurangi waktu 5 detik
+        setTimeLeft(t => Math.max(0, t - PENALTY_SECONDS))
         setWrongCell({ row: end.row, col: end.col })
         setTimeout(() => setWrongCell(null), 400)
 
-        if (newLives === 0) {
-          setGameOver(true)
-          setTimeout(() => {
-            onComplete({ score: 0, pointsEarned: 0, duration: 0 })
-          }, 2000)
+        const newWrongCount = wrongCount + 1
+        setWrongCount(newWrongCount)
+
+        // Kalau sudah salah >= 2x, tampilkan petunjuk
+        if (newWrongCount >= WRONG_THRESHOLD) {
+          setShowHint(true)
         }
       }
       setSelectedStart(null)
@@ -85,6 +130,15 @@ export default function Game({ stageId, onComplete, onExit }: Props) {
     })
   }
 
+  // Format waktu mm:ss
+  const formatTime = (s: number) => {
+    const m = Math.floor(s / 60)
+    const sec = s % 60
+    return `${m}:${sec.toString().padStart(2, '0')}`
+  }
+
+  const timeDanger = timeLeft <= 20
+
   return (
     <div className="min-h-screen bg-gray-100 p-4 flex flex-col">
       {/* Header */}
@@ -99,14 +153,13 @@ export default function Game({ stageId, onComplete, onExit }: Props) {
         </div>
         <div className="text-right">
           <div className="font-bold text-blue-600">Skor: {score}</div>
-          <div className="text-sm">
-            {Array(lives).fill('❤️').join('')}
-            {Array(5 - lives).fill('🖤').join('')}
+          <div className={`font-bold text-sm ${timeDanger ? 'text-red-600 animate-pulse' : 'text-gray-700'}`}>
+            ⏱ {formatTime(timeLeft)}
           </div>
         </div>
       </div>
 
-      {/* Daftar kata yang dicari */}
+      {/* Daftar kata */}
       <div className="bg-white rounded-xl shadow p-3 mb-3 max-w-md mx-auto w-full">
         <p className="text-xs text-gray-500 mb-2">Cari kata-kata ini:</p>
         <div className="flex flex-wrap gap-2">
@@ -124,6 +177,15 @@ export default function Game({ stageId, onComplete, onExit }: Props) {
           ))}
         </div>
       </div>
+
+      {/* Petunjuk */}
+      {showHint && (
+        <div className="bg-yellow-50 border-2 border-yellow-400 rounded-xl p-3 mb-3 max-w-md mx-auto w-full text-center animate-pulse">
+          <p className="text-sm font-semibold text-yellow-800">
+            💡 Petunjuk: Klik huruf <b>pertama</b>, lalu klik huruf <b>terakhir</b> kata. Bukan didrag!
+          </p>
+        </div>
+      )}
 
       {/* Grid */}
       <div className="flex-1 flex items-center justify-center relative">
@@ -156,14 +218,21 @@ export default function Game({ stageId, onComplete, onExit }: Props) {
 
         {gameOver && (
           <div className="absolute inset-0 bg-black/60 flex flex-col items-center justify-center rounded-xl z-10">
-            <h2 className="text-white text-3xl font-bold mb-2">GAME OVER</h2>
-            <p className="text-gray-200">Nyawa habis! Poin tidak didapat.</p>
+            <h2 className="text-white text-3xl font-bold mb-2">WAKTU HABIS</h2>
+            <p className="text-gray-200">Poin tidak didapat. Coba lagi ya!</p>
+          </div>
+        )}
+
+        {gameWon && (
+          <div className="absolute inset-0 bg-green-600/80 flex flex-col items-center justify-center rounded-xl z-10">
+            <h2 className="text-white text-3xl font-bold mb-2">🎉 SELESAI!</h2>
+            <p className="text-white">Semua kata ditemukan!</p>
           </div>
         )}
       </div>
 
       <p className="text-center text-xs text-gray-400 mt-3">
-        Klik huruf pertama, lalu klik huruf terakhir kata.
+        Klik huruf pertama, lalu klik huruf terakhir kata. Salah = -{PENALTY_SECONDS} detik.
       </p>
     </div>
   )
@@ -178,7 +247,6 @@ function getLineCells(start: Cell, end: Cell): Cell[] {
 
   if (steps === 0) return [start]
 
-  // Cek apakah lurus (horizontal / vertikal / diagonal)
   const isLine =
     dr === 0 || dc === 0 || Math.abs(dr) === Math.abs(dc)
   if (!isLine) return [start, end]
@@ -200,7 +268,6 @@ function findMatchingWord(placed: PlacedWord[], start: Cell, end: Cell): PlacedW
     if (p.found) continue
     if (p.word.length !== cells.length) continue
 
-    // Cek apakah koordinat cells sama dengan koordinat kata (bisa urutan maju/mundur)
     const wordCells: Cell[] = []
     for (let i = 0; i < p.word.length; i++) {
       const r = p.direction === 'H' ? p.row : p.row + i
