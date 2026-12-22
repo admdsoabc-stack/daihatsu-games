@@ -64,6 +64,7 @@ export default function Game({ stageId, onComplete, onExit }: Props) {
 
       if (newFound.length === DIFFERENCES.length) {
         const duration = Math.floor((Date.now() - startTime) / 1000)
+        playWin()
         setTimeout(() => {
           onComplete({ score: score + 10, pointsEarned: 10, duration })
         }, 500)
