@@ -77,7 +77,8 @@ export default function Game({ stageId, onComplete, onExit }: Props) {
   }, [showHint])
 
   const selectedCells: Cell[] = useMemo(() => {
-    if (!selectedStart || !selectedEnd) return []
+    if (!selectedStart) return []
+    if (!selectedEnd) return [selectedStart]
     return getLineCells(selectedStart, selectedEnd)
   }, [selectedStart, selectedEnd])
 
