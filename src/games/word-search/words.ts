@@ -7,7 +7,6 @@ export const DAIHATSU_WORDS = [
   'ROCKY',
   'LUXIO',
   'GRANMAX',
-  'AGYA',
   'SIGRA',
   'HYBRID',
   'SIRION',
