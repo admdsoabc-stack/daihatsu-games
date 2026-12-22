@@ -10,12 +10,12 @@ type Props = {
 
 type Cell = { row: number; col: number }
 
-const GAME_DURATION = 120 // detik (2 menit)
+const GAME_DURATION = 180  // dari 120 → 180 (3 menit)
 const PENALTY_SECONDS = 5
 const WRONG_THRESHOLD = 2 // setelah 2x salah, tampilkan petunjuk
 
 export default function Game({ stageId, onComplete, onExit }: Props) {
-  const { grid, placed: initialPlaced } = useMemo(() => generateGrid(4), [stageId])
+  const { grid, placed: initialPlaced } = useMemo(() => generateGrid(7), [stageId])
   const [placed, setPlaced] = useState<PlacedWord[]>(initialPlaced)
   const [selectedStart, setSelectedStart] = useState<Cell | null>(null)
   const [selectedEnd, setSelectedEnd] = useState<Cell | null>(null)
