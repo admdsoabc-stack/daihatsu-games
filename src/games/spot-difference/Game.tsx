@@ -23,6 +23,20 @@ export default function Game({ stageId, onComplete, onExit }: Props) {
   const [lives, setLives] = useState(5)
   const [gameOver, setGameOver] = useState(false)
 
+  const handleExit = () => {
+    const allFound = foundIds.length === DIFFERENCES.length
+    if (allFound || gameOver) {
+      onExit()
+      return
+    }
+    const confirmExit = confirm(
+      'Yakin keluar? Credit sudah terpotong dan poin tidak akan didapat.'
+    )
+    if (confirmExit) {
+      onExit()
+    }
+  }
+
   const handleImageClick = (e: React.MouseEvent<HTMLDivElement>) => {
     if (gameOver) return
 
@@ -63,7 +77,7 @@ export default function Game({ stageId, onComplete, onExit }: Props) {
   return (
     <div className="min-h-screen bg-gray-100 p-4 flex flex-col">
       <div className="flex justify-between items-center mb-4 bg-white p-4 rounded-xl shadow">
-        <button onClick={onExit} className="text-gray-500 font-bold hover:text-red-600">← Keluar</button>
+        <button onClick={handleExit} className="text-gray-500 font-bold hover:text-red-600">← Keluar</button>
         <div className="text-center">
           <h2 className="font-bold">Cari Perbedaan</h2>
           <p className="text-xs text-gray-500">Stage {stageId}</p>
