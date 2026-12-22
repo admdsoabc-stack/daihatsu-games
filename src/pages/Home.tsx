@@ -19,7 +19,6 @@ export default function Home() {
   const navigate = useNavigate()
   const [profile, setProfile] = useState<Profile | null>(null)
   const [activeGame, setActiveGame] = useState<string | null>(null)
-  const [activeStage, setActiveStage] = useState<number | null>(null)
 
   const loadProfile = async () => {
     const { data: { user } } = await supabase.auth.getUser()
@@ -51,11 +50,14 @@ export default function Home() {
     init()
   }, [])
 
-  const startGame = async (gameId: string, stageId: number) => {
+  const startGame = async (gameId: string) => {
     if ((profile?.credits ?? 0) <= 0) {
       alert('Credit habis! Silakan hubungi Service Advisor (SA) untuk menambah credit.')
       return
     }
+
+    const confirmStart = confirm('Mulai game? 1 credit akan terpakai.')
+    if (!confirmStart) return
 
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) return
@@ -67,23 +69,21 @@ export default function Home() {
 
     if (!error) {
       await loadProfile()
-      setActiveStage(stageId)
       setActiveGame(gameId)
     }
   }
 
   const handleGameComplete = async (result: any) => {
     if (result.score <= 0) {
-      alert('Game Over! Nyawa habis, poin tidak didapat. Coba lagi ya!')
+      alert('Game Over! Poin tidak didapat. Coba lagi ya!')
       setActiveGame(null)
-      setActiveStage(null)
       return
     }
 
     try {
       const response = await saveGameResult(
         activeGame!,
-        activeStage ?? 1,
+        0, // 0 = mode random
         result.score,
         result.duration
       )
@@ -99,20 +99,16 @@ export default function Home() {
     }
 
     setActiveGame(null)
-    setActiveStage(null)
   }
 
   const CurrentGame = GAMES.find(g => g.id === activeGame)?.component
 
-  if (CurrentGame && activeStage !== null) {
+  if (CurrentGame) {
     return (
       <CurrentGame
-        stageId={activeStage}
+        stageId={0}
         onComplete={handleGameComplete}
-        onExit={() => {
-          setActiveGame(null)
-          setActiveStage(null)
-        }}
+        onExit={() => setActiveGame(null)}
       />
     )
   }
@@ -171,28 +167,19 @@ export default function Home() {
         <h2 className="text-lg font-bold text-gray-800 mb-3 mt-6">Pilih Game</h2>
         <div className="grid grid-cols-1 gap-3">
           {GAMES.map(game => (
-            <div key={game.id} className="bg-white p-4 rounded-xl shadow border border-gray-100">
-              <div className="flex items-center gap-4 mb-3">
-                <div className="bg-red-100 text-red-600 p-3 rounded-lg text-2xl">
-                  🎮
-                </div>
-                <div>
-                  <h3 className="font-bold text-gray-800">{game.name}</h3>
-                  <p className="text-sm text-gray-500">{game.description}</p>
-                </div>
+            <button
+              key={game.id}
+              onClick={() => startGame(game.id)}
+              className="bg-white p-4 rounded-xl shadow hover:shadow-md transition text-left border border-gray-100 flex items-center gap-4 w-full"
+            >
+              <div className="bg-red-100 text-red-600 p-3 rounded-lg text-2xl">
+                🎮
               </div>
-              <div className="flex flex-wrap gap-2">
-                {game.stages.map(stage => (
-                  <button
-                    key={stage.id}
-                    onClick={() => startGame(game.id, stage.id)}
-                    className="text-sm bg-red-600 hover:bg-red-700 text-white px-3 py-1 rounded-lg font-medium transition"
-                  >
-                    {stage.label}
-                  </button>
-                ))}
+              <div>
+                <h3 className="font-bold text-gray-800">{game.name}</h3>
+                <p className="text-sm text-gray-500">{game.description}</p>
               </div>
-            </div>
+            </button>
           ))}
         </div>
       </div>
