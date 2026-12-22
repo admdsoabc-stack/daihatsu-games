@@ -1,6 +1,7 @@
 import { useState, useMemo, useEffect, useRef } from 'react'
 import type { GameResult } from '../types'
 import { generateGrid, type PlacedWord } from './words'
+import { playSuccess, playWrong, playWin, playGameOver, playTick, startBgm, stopBgm } from '../../lib/sounds'
 
 type Props = {
   stageId: number;
@@ -58,11 +59,24 @@ export default function Game({ stageId, onComplete, onExit }: Props) {
     return () => clearInterval(interval)
   }, [gameOver, gameWon])
 
+  useEffect(() => {
+    if (timeLeft > 0 && timeLeft <= 20 && !gameOver && !gameWon) {
+      playTick()
+    }
+  }, [timeLeft, gameOver, gameWon])
+
+  //sound
+  useEffect(() => {
+    startBgm()
+    return () => stopBgm()
+  }, [])
+
   // Cek waktu habis
   useEffect(() => {
     if (timeLeft === 0 && !gameWon && !gameOver && !completedRef.current) {
       completedRef.current = true
       setGameOver(true)
+      playGameOver()
       setTimeout(() => {
         onComplete({ score: 0, pointsEarned: 0, duration: GAME_DURATION })
       }, 2000)
@@ -104,9 +118,11 @@ export default function Game({ stageId, onComplete, onExit }: Props) {
         setScore(s => s + 10)
         setWrongCount(0)
         setShowHint(false)
+        playSuccess()
 
         if (newPlaced.every(p => p.found) && !completedRef.current) {
           completedRef.current = true
+          playWin()
           setGameWon(true)
           const duration = Math.floor((Date.now() - startTime) / 1000)
           setTimeout(() => {
@@ -115,6 +131,7 @@ export default function Game({ stageId, onComplete, onExit }: Props) {
         }
       } else {
         // Salah: kurangi waktu 5 detik
+        playWrong()
         setTimeLeft(t => Math.max(0, t - PENALTY_SECONDS))
         setWrongCell({ row: end.row, col: end.col })
         setTimeout(() => setWrongCell(null), 400)
