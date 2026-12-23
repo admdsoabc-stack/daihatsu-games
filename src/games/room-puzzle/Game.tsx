@@ -1,7 +1,7 @@
 import { useState, useMemo, useEffect, useRef } from 'react'
 import type { GameResult } from '../types'
 import { BG_IMAGE, CATEGORIES, ITEMS, type PuzzleItem } from './config'
-import { playSuccess, playWrong, playWin, playGameOver, startBgm, stopBgm } from '../../lib/sounds'
+import { playSuccess, playWrong, playWin, startBgm, stopBgm } from '../../lib/sounds'
 
 type Props = {
   stageId: number;
