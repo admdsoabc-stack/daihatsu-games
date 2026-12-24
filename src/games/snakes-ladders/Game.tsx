@@ -347,17 +347,17 @@ export default function Game({ onComplete, onExit }: Props) {
       )}
 
       {/* Dadu & tombol */}
+            {/* Dadu & tombol */}
       <div className="flex items-center justify-center gap-4 mb-3">
-        <div className="text-5xl">{dice ?? '🎲'}</div>
+        <Dice value={dice} rolling={rolling} />
         <button
           onClick={rollDice}
           disabled={rolling || !!gameWon || currentPlayer.isCpu}
           className="bg-red-600 hover:bg-red-700 disabled:bg-gray-300 text-white font-bold py-3 px-6 rounded-xl"
         >
-          {rolling ? '...' : currentPlayer.isCpu ? 'Giliran CPU...' : 'Lempar Dadu'}
+          {rolling ? '...' : currentPlayer.isCpu ? 'Giliran CPU...' : '🎲 Lempar Dadu'}
         </button>
       </div>
-
       {/* Papan */}
       <div className="flex-1 overflow-y-auto">
         <div className="max-w-2xl mx-auto bg-white rounded-xl shadow p-3">
