@@ -45,6 +45,50 @@ export default function Game({ onComplete, onExit }: Props) {
     }
   }
 
+  function Dice({ value, rolling }: { value: number | null; rolling: boolean }) {
+  const v = value ?? 1
+  // Posisi titik dadu klasik untuk 1-6 (koordinat dalam SVG 60x60)
+  const dots: Record<number, { cx: number; cy: number }[]> = {
+    1: [{ cx: 30, cy: 30 }],
+    2: [{ cx: 18, cy: 18 }, { cx: 42, cy: 42 }],
+    3: [{ cx: 18, cy: 18 }, { cx: 30, cy: 30 }, { cx: 42, cy: 42 }],
+    4: [
+      { cx: 18, cy: 18 }, { cx: 42, cy: 18 },
+      { cx: 18, cy: 42 }, { cx: 42, cy: 42 },
+    ],
+    5: [
+      { cx: 18, cy: 18 }, { cx: 42, cy: 18 }, { cx: 30, cy: 30 },
+      { cx: 18, cy: 42 }, { cx: 42, cy: 42 },
+    ],
+    6: [
+      { cx: 18, cy: 14 }, { cx: 42, cy: 14 },
+      { cx: 18, cy: 30 }, { cx: 42, cy: 30 },
+      { cx: 18, cy: 46 }, { cx: 42, cy: 46 },
+    ],
+  }
+
+  return (
+    <div
+      className={`w-16 h-16 md:w-20 md:h-20 ${
+        rolling ? 'animate-dice-shake' : 'animate-dice-pop'
+      }`}
+    >
+      <svg viewBox="0 0 60 60" className="w-full h-full">
+        {/* Body dadu */}
+        <rect
+          x="2" y="2" width="56" height="56" rx="10"
+          fill={rolling ? '#f3f4f6' : '#ffffff'}
+          stroke="#111827" strokeWidth="2.5"
+        />
+        {/* Titik */}
+        {dots[v].map((d, i) => (
+          <circle key={i} cx={d.cx} cy={d.cy} r="4.5" fill="#111827" />
+        ))}
+      </svg>
+    </div>
+  )
+}
+
   // Setup step 1: pilih jumlah pemain → inisialisasi form setup
   const handleStartSetup = () => {
     const initialPlayers: Player[] = []
