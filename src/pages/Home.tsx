@@ -142,6 +142,12 @@ export default function Home() {
             >
               🎁 Tukar Poin & Voucher
             </button>
+            <button
+              onClick={() => navigate('/leaderboard')}
+              className="w-full mt-2 bg-white border-2 border-yellow-500 text-yellow-700 hover:bg-yellow-50 font-semibold py-2 rounded-lg transition"
+            >
+              🏆 Leaderboard
+            </button>
           </div>
 
           <div className="bg-blue-50 rounded-xl p-4 mt-3">
