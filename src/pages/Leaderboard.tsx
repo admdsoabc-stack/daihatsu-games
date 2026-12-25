@@ -54,7 +54,7 @@ export default function Leaderboard() {
           {top20.length === 0 && (
             <div className="p-6 text-center text-gray-400">Belum ada pemain.</div>
           )}
-          {top20.map((row, idx) => (
+          {top20.map((row) => (
             <div
               key={row.user_id}
               className={`flex items-center justify-between px-4 py-3 border-b last:border-b-0 ${
