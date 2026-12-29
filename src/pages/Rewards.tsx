@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import Navbar from '../components/Navbar'
 
 type Reward = {
   id: string
@@ -11,7 +11,6 @@ type Reward = {
 }
 
 export default function Rewards() {
-  const navigate = useNavigate()
   const [rewards, setRewards] = useState<Reward[]>([])
   const [points, setPoints] = useState(0)
   const [loading, setLoading] = useState(true)
@@ -99,11 +98,11 @@ export default function Rewards() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 p-4">
-      <div className="max-w-md mx-auto">
+    <div className="min-h-screen bg-gray-50">
+      <Navbar />
+      <div className="max-w-md mx-auto p-4">
         {/* Header */}
         <div className="bg-white rounded-2xl shadow p-4 mb-4 flex justify-between items-center">
-          <button onClick={() => navigate('/home')} className="text-gray-600 font-medium">← Home</button>
           <h1 className="font-bold text-lg">Tukar Poin</h1>
           <div className="text-right">
             <p className="text-xs text-gray-500">Poin kamu</p>

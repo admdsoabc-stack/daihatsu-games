@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
-import { signOut } from '../lib/auth'
 import { saveGameResult } from '../lib/gameApi'
 import { GAMES } from '../games/registry'
+import Navbar from '../components/Navbar'
 
 type Profile = {
   full_name: string
@@ -114,23 +114,13 @@ export default function Home() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 p-6">
-      <div className="max-w-md mx-auto">
+    <div className="min-h-screen bg-gray-50">
+      <Navbar />
+      <div className="max-w-md mx-auto p-6">
         <div className="bg-white rounded-2xl shadow-lg p-6 mb-4">
-          <div className="flex justify-between items-start mb-4">
-            <div>
-              <p className="text-sm text-gray-500">Selamat datang,</p>
-              <h1 className="text-xl font-bold text-gray-800">{profile?.full_name ?? '...'}</h1>
-            </div>
-            <button
-              onClick={(e) => {
-                e.preventDefault()
-                signOut()
-              }}
-              className="text-sm text-gray-500 hover:text-red-600 border border-gray-300 px-4 py-2 rounded-lg transition cursor-pointer"
-            >
-              Logout
-            </button>
+          <div className="mb-4">
+            <p className="text-sm text-gray-500">Selamat datang,</p>
+            <h1 className="text-xl font-bold text-gray-800">{profile?.full_name ?? '...'}</h1>
           </div>
 
           <div className="bg-red-50 rounded-xl p-4">

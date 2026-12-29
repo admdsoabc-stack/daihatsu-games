@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import Navbar from '../components/Navbar'
 
 type LeaderRow = {
   rank: number
@@ -11,7 +11,6 @@ type LeaderRow = {
 }
 
 export default function Leaderboard() {
-  const navigate = useNavigate()
   const [rows, setRows] = useState<LeaderRow[]>([])
   const [loading, setLoading] = useState(true)
 
@@ -40,15 +39,9 @@ export default function Leaderboard() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 p-4">
-      <div className="max-w-md mx-auto">
-        {/* Header */}
-        <div className="bg-white rounded-2xl shadow p-4 mb-4 flex justify-between items-center">
-          <button onClick={() => navigate('/home')} className="text-gray-600 font-medium">← Home</button>
-          <h1 className="font-bold text-lg">🏆 Leaderboard</h1>
-          <div className="w-12" />
-        </div>
-
+    <div className="min-h-screen bg-gray-50">
+      <Navbar />
+      <div className="max-w-md mx-auto p-4">
         {/* Top 20 */}
         <div className="bg-white rounded-2xl shadow overflow-hidden">
           {top20.length === 0 && (

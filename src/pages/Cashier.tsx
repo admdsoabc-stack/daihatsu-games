@@ -2,7 +2,7 @@ import { useEffect, useState, useRef } from 'react'
 import QRCode from 'qrcode'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
-import { signOut } from '../lib/auth'
+import Navbar from '../components/Navbar'
 
 type Tab = 'credit' | 'voucher' | 'redemptions'
 
@@ -33,7 +33,7 @@ export default function Cashier() {
   const [voucherAmount, setVoucherAmount] = useState('')
   const [voucherInvoice, setVoucherInvoice] = useState('')
   const [voucherMsg, setVoucherMsg] = useState('')
-  const [voucherResult, setVoucherResult] = useState<{code:string,points:number}|null>(null)
+  const [voucherResult, setVoucherResult] = useState<{code:string,points:number,points_base?:number,points_bonus?:number}|null>(null)
 
   // Redemptions
   const [redemptions, setRedemptions] = useState<Redemption[]>([])
@@ -117,7 +117,12 @@ export default function Cashier() {
     })
     if (error) { setVoucherMsg('Error: ' + error.message); return }
     if (data?.success) {
-      setVoucherResult({ code: data.code, points: data.points })
+      setVoucherResult({
+        code: data.code,
+        points: data.points,
+        points_base: data.points_base,
+        points_bonus: data.points_bonus,
+      })
       setVoucherEmail(''); setVoucherAmount(''); setVoucherInvoice('')
     } else {
       setVoucherMsg('❌ ' + (data?.reason ?? 'Gagal'))
@@ -136,8 +141,9 @@ export default function Cashier() {
   if (loading) return <div className="min-h-screen flex items-center justify-center">Loading...</div>
 
   return (
-    <div className="min-h-screen bg-gray-50 p-4">
-      <div className="max-w-2xl mx-auto">
+    <div className="min-h-screen bg-gray-50">
+      <Navbar />
+      <div className="max-w-2xl mx-auto p-4">
         <div className="bg-white rounded-2xl shadow p-4 mb-4 flex justify-between items-center">
           <div>
             <h1 className="font-bold text-lg">Panel Kasir</h1>
@@ -145,7 +151,6 @@ export default function Cashier() {
           </div>
           <div className="flex gap-2">
             <button onClick={() => navigate('/home')} className="text-sm text-gray-600 hover:text-red-600 px-3 py-1 border border-gray-300 rounded-lg">Home</button>
-            <button onClick={signOut} className="text-sm text-gray-600 hover:text-red-600 px-3 py-1 border border-gray-300 rounded-lg">Logout</button>
           </div>
         </div>
 
@@ -207,9 +212,9 @@ export default function Cashier() {
                 <p className="text-3xl font-bold text-green-900 my-2 tracking-wider">{voucherResult.code}</p>
                 <div className="text-sm text-green-700 space-y-1">
                   <p>Total Poin: <b>{voucherResult.points}</b></p>
-                  {(voucherResult as any).points_base !== undefined && (
+                  {voucherResult.points_base !== undefined && (
                     <p className="text-xs text-green-600">
-                      (Dasar: {(voucherResult as any).points_base} + Bonus: {(voucherResult as any).points_bonus})
+                      (Dasar: {voucherResult.points_base} + Bonus: {voucherResult.points_bonus})
                     </p>
                   )}
                 </div>
