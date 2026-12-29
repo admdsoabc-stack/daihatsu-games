@@ -11,8 +11,8 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.svg', 'icons.svg'],
       manifest: {
-        name: 'Bengkel Astra Daihatsu Tasikmalaya',
-        short_name: 'Daihatsu Tasik',
+        name: 'Daihatsu FunTasik',
+        short_name: 'FunTasik',
         description: 'Game & info layanan Bengkel Astra Daihatsu Tasikmalaya',
         theme_color: '#ED1C24',
         background_color: '#ffffff',

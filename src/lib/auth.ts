@@ -4,7 +4,7 @@ export async function signInWithGoogle() {
   const { error } = await supabase.auth.signInWithOAuth({
     provider: 'google',
     options: {
-      redirectTo: window.location.origin,
+      redirectTo: `${window.location.origin}/home`,
       queryParams: { access_type: 'offline', prompt: 'consent' }
     }
   })
@@ -12,21 +12,17 @@ export async function signInWithGoogle() {
 }
 
 export async function signOut() {
-    try {
-      // 1. Minta Supabase untuk menghapus session
-      const { error } = await supabase.auth.signOut()
-      if (error) throw error
-    } catch (err) {
-      console.error('Error saat logout:', err)
-    } finally {
-      // 2. Bersihkan sisa-sisa token di browser (localStorage)
-      localStorage.clear()
-      sessionStorage.clear()
-      
-      // 3. Paksa browser pindah ke halaman login dan reload total
-      window.location.href = '/login' 
-    }
+  try {
+    const { error } = await supabase.auth.signOut()
+    if (error) throw error
+  } catch (err) {
+    console.error('Error saat logout:', err)
+  } finally {
+    localStorage.clear()
+    sessionStorage.clear()
+    window.location.href = '/login'
   }
+}
 
 export async function getProfile(userId: string) {
   const { data, error } = await supabase

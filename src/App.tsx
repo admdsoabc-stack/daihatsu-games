@@ -4,6 +4,7 @@ import { supabase } from './lib/supabase'
 import Login from './pages/Login'
 import CompleteProfile from './pages/CompleteProfile'
 import Home from './pages/Home'
+import Landing from './pages/Landing'
 import Cashier from './pages/Cashier'
 import Rewards from './pages/Rewards'
 import ProtectedRoute from './components/ProtectedRoute'
@@ -28,7 +29,13 @@ export default function App() {
   return (
     <BrowserRouter>
       <Routes>
+        {/* Public: Landing Page */}
+        <Route path="/" element={<Landing />} />
+
+        {/* Public: Login */}
         <Route path="/login" element={<Login />} />
+
+        {/* Protected: Complete Profile */}
         <Route
           path="/complete-profile"
           element={
@@ -37,14 +44,18 @@ export default function App() {
             </ProtectedRoute>
           }
         />
+
+        {/* Protected: Dashboard Customer */}
         <Route
-          path="/"
+          path="/home"
           element={
             <ProtectedRoute>
               <Home />
             </ProtectedRoute>
           }
         />
+
+        {/* Protected: Panel Kasir */}
         <Route
           path="/cashier"
           element={
@@ -53,6 +64,8 @@ export default function App() {
             </ProtectedRoute>
           }
         />
+
+        {/* Protected: Rewards */}
         <Route
           path="/rewards"
           element={
@@ -61,22 +74,28 @@ export default function App() {
             </ProtectedRoute>
           }
         />
+
+        {/* Protected: Redeem Voucher */}
         <Route
           path="/redeem"
           element={
-          <ProtectedRoute>
-            <Redeem />
-          </ProtectedRoute>
+            <ProtectedRoute>
+              <Redeem />
+            </ProtectedRoute>
           }
         />
+
+        {/* Protected: Leaderboard */}
         <Route
           path="/leaderboard"
           element={
-          <ProtectedRoute>
-            <Leaderboard />
-          </ProtectedRoute>
+            <ProtectedRoute>
+              <Leaderboard />
+            </ProtectedRoute>
           }
         />
+
+        {/* Fallback */}
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>

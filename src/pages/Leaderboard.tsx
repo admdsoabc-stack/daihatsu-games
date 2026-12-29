@@ -44,7 +44,7 @@ export default function Leaderboard() {
       <div className="max-w-md mx-auto">
         {/* Header */}
         <div className="bg-white rounded-2xl shadow p-4 mb-4 flex justify-between items-center">
-          <button onClick={() => navigate('/')} className="text-gray-600 font-medium">← Home</button>
+          <button onClick={() => navigate('/home')} className="text-gray-600 font-medium">← Home</button>
           <h1 className="font-bold text-lg">🏆 Leaderboard</h1>
           <div className="w-12" />
         </div>

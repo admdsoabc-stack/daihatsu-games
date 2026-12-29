@@ -12,8 +12,9 @@ export default function Login() {
   return (
     <div className="min-h-screen flex flex-col items-center justify-center bg-gray-50 p-6">
       <div className="bg-white rounded-2xl shadow-lg p-8 max-w-md w-full text-center">
-        <h1 className="text-3xl font-bold text-red-600 mb-2">🚗 Daihatsu Games</h1>
-        <p className="text-gray-600 mb-6">
+        <h1 className="text-3xl font-bold text-red-600 mb-2">🚗 Daihatsu FunTasik</h1>
+        <p className="text-gray-600 mb-1 text-sm">Bengkel Astra Daihatsu Tasikmalaya</p>
+        <p className="text-gray-500 text-sm mb-6">
           Main game, kumpulkan poin, tukar hadiah menarik!
         </p>
         <button

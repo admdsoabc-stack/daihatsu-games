@@ -75,7 +75,7 @@ export default function Redeem() {
         )}
 
         <button
-          onClick={() => navigate('/')}
+          onClick={() => navigate('/home')}
           className="w-full mt-4 bg-red-600 hover:bg-red-700 text-white font-semibold py-2 rounded-lg"
         >
           Ke Halaman Utama

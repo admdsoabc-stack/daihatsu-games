@@ -49,7 +49,7 @@ export default function Cashier() {
         .maybeSingle()
       if (prof?.role !== 'cashier' && prof?.role !== 'admin') {
         alert('Akses ditolak. Halaman ini khusus kasir.')
-        navigate('/')
+        navigate('/home')
         return
       }
       setRole(prof.role)
@@ -144,7 +144,7 @@ export default function Cashier() {
             <p className="text-xs text-gray-500">Role: {role}</p>
           </div>
           <div className="flex gap-2">
-            <button onClick={() => navigate('/')} className="text-sm text-gray-600 hover:text-red-600 px-3 py-1 border border-gray-300 rounded-lg">Home</button>
+            <button onClick={() => navigate('/home')} className="text-sm text-gray-600 hover:text-red-600 px-3 py-1 border border-gray-300 rounded-lg">Home</button>
             <button onClick={signOut} className="text-sm text-gray-600 hover:text-red-600 px-3 py-1 border border-gray-300 rounded-lg">Logout</button>
           </div>
         </div>
