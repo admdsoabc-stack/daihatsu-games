@@ -1,6 +1,17 @@
+import { useEffect } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { supabase } from '../lib/supabase'
 import { signInWithGoogle } from '../lib/auth'
 
 export default function Login() {
+  const navigate = useNavigate()
+
+  useEffect(() => {
+    supabase.auth.getUser().then(({ data }) => {
+      if (data.user) navigate('/home', { replace: true })
+    })
+  }, [navigate])
+
   const handleLogin = async () => {
     try {
       await signInWithGoogle()
@@ -26,6 +37,12 @@ export default function Login() {
         <p className="text-xs text-gray-400 mt-4">
           Dengan login, kamu setuju dengan syarat & ketentuan.
         </p>
+        <button
+          onClick={() => navigate('/')}
+          className="mt-4 text-xs text-gray-400 hover:text-gray-600 underline"
+        >
+          ← Kembali ke halaman utama
+        </button>
       </div>
     </div>
   )

@@ -62,7 +62,7 @@ export default function Navbar() {
   return (
     <nav className="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-gray-200 shadow-sm">
       <div className="max-w-2xl mx-auto px-4 py-3 flex justify-between items-center">
-        <Link to="/home" className="font-bold text-red-600 flex items-center gap-1">
+        <Link to="/home" className="font-bold text-red-600 flex items-center gap-1 hover:opacity-80 transition">
           🚗 FunTasik
         </Link>
 

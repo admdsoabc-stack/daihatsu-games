@@ -72,6 +72,36 @@ export default function Landing() {
   return (
     <div className="min-h-screen bg-gray-50">
       <Navbar />
+            {/* Contact Quick Access */}
+            <div className="bg-white border-b border-gray-200">
+        <div className="max-w-md mx-auto px-4 py-2 flex gap-2 justify-around">
+          <a
+            href="tel:+62265123456"
+            className="flex-1 flex items-center justify-center gap-2 bg-red-50 hover:bg-red-100 text-red-700 font-semibold text-xs py-2 rounded-lg transition"
+          >
+            <span className="text-base">📞</span>
+            <span className="hidden sm:inline">Telepon</span>
+          </a>
+          <a
+            href="https://wa.me/6281234567890?text=Halo%20Bengkel%20Daihatsu%20Tasikmalaya"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex-1 flex items-center justify-center gap-2 bg-green-50 hover:bg-green-100 text-green-700 font-semibold text-xs py-2 rounded-lg transition"
+          >
+            <span className="text-base">💬</span>
+            <span className="hidden sm:inline">WhatsApp</span>
+          </a>
+          <a
+            href="https://maps.google.com/?q=Jl.+Ir.+H.+Juanda+No.+20,+Tasikmalaya"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex-1 flex items-center justify-center gap-2 bg-blue-50 hover:bg-blue-100 text-blue-700 font-semibold text-xs py-2 rounded-lg transition"
+          >
+            <span className="text-base">📍</span>
+            <span className="hidden sm:inline">Maps</span>
+          </a>
+        </div>
+      </div>
 
       {/* ===== HERO ===== */}
       <div className="relative bg-gradient-to-br from-red-600 via-red-700 to-red-900 text-white overflow-hidden">

@@ -20,7 +20,7 @@ export async function signOut() {
   } finally {
     localStorage.clear()
     sessionStorage.clear()
-    window.location.href = '/login'
+    window.location.href = '/'  // ← dari '/login' jadi '/'
   }
 }
 
