@@ -22,11 +22,32 @@ const PROMOS = [
     emoji: '🚗',
     color: 'from-red-600 to-pink-600',
   },
+]
+
+const SERVICES = [
   {
-    title: 'Servis di Rumah',
-    subtitle: 'Kami datang ke lokasi Anda',
-    emoji: '🏠',
-    color: 'from-rose-500 to-red-700',
+    icon: '📅',
+    title: 'Booking Service',
+    desc: 'Jadwalkan servis untuk hindari antrian',
+    color: 'bg-red-50 text-red-600',
+  },
+  {
+    icon: '💬',
+    title: 'Konsultasi',
+    desc: 'Konsultasi kondisi mobil dengan ahli kami',
+    color: 'bg-blue-50 text-blue-600',
+  },
+  {
+    icon: '🏠',
+    title: 'Daihatsu Mobile Service',
+    desc: 'Servis di rumah atau kantor Anda',
+    color: 'bg-green-50 text-green-600',
+  },
+  {
+    icon: '🚗',
+    title: 'Pembelian Mobil',
+    desc: 'Beli mobil, tukar tambah, ganti mobil',
+    color: 'bg-purple-50 text-purple-600',
   },
 ]
 
@@ -49,7 +70,6 @@ export default function Landing() {
     supabase.auth.getUser().then(({ data }) => setIsLoggedIn(!!data.user))
   }, [])
 
-  // Auto-slide promo tiap 4 detik
   useEffect(() => {
     const interval = setInterval(() => {
       setPromoIdx(i => (i + 1) % PROMOS.length)
@@ -72,8 +92,9 @@ export default function Landing() {
   return (
     <div className="min-h-screen bg-gray-50">
       <Navbar />
-            {/* Contact Quick Access */}
-            <div className="bg-white border-b border-gray-200">
+
+      {/* Contact Quick Access */}
+      <div className="bg-white border-b border-gray-200">
         <div className="max-w-md mx-auto px-4 py-2 flex gap-2 justify-around">
           <a
             href="tel:+62265123456"
@@ -105,7 +126,6 @@ export default function Landing() {
 
       {/* ===== HERO ===== */}
       <div className="relative bg-gradient-to-br from-red-600 via-red-700 to-red-900 text-white overflow-hidden">
-        {/* Decorative blobs */}
         <div className="absolute top-0 right-0 w-64 h-64 bg-red-400 rounded-full blur-3xl opacity-30 -translate-y-1/2 translate-x-1/2" />
         <div className="absolute bottom-0 left-0 w-48 h-48 bg-red-300 rounded-full blur-3xl opacity-20 translate-y-1/2 -translate-x-1/2" />
 
@@ -122,7 +142,6 @@ export default function Landing() {
             </p>
           </div>
 
-          {/* CTA dengan efek glow */}
           <div className="animate-fade-in-up" style={{ animationDelay: '0.2s' }}>
             <button
               onClick={handleMainGame}
@@ -130,20 +149,31 @@ export default function Landing() {
             >
               🎮 Main Game & Kumpulkan Poin
             </button>
-            <a
-              href="https://maps.google.com/?q=Jl.+Ir.+H.+Juanda+No.+20,+Tasikmalaya"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="block mt-3 text-xs text-red-100 underline hover:text-white transition"
-            >
-              📍 Kunjungi Bengkel Kami
-            </a>
           </div>
         </div>
       </div>
 
+      {/* ===== LAYANAN UTAMA ===== */}
+      <div className="max-w-md mx-auto px-4 py-6">
+        <h2 className="font-bold text-lg text-gray-800 mb-3">🔧 Layanan Kami</h2>
+        <div className="grid grid-cols-2 gap-3">
+          {SERVICES.map((s, i) => (
+            <div
+              key={i}
+              className="bg-white rounded-2xl p-4 shadow-sm hover:shadow-md transition flex flex-col"
+            >
+              <div className={`w-11 h-11 rounded-xl flex items-center justify-center text-2xl mb-2 ${s.color}`}>
+                {s.icon}
+              </div>
+              <p className="font-bold text-sm text-gray-800 leading-tight">{s.title}</p>
+              <p className="text-xs text-gray-500 mt-1 leading-snug">{s.desc}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+
       {/* ===== PROMO CAROUSEL ===== */}
-      <div className="max-w-md mx-auto px-4 -mt-6 relative z-10">
+      <div className="max-w-md mx-auto px-4 pb-6">
         <div className="bg-white rounded-2xl shadow-lg p-4">
           <div className="flex justify-between items-center mb-3">
             <h2 className="font-bold text-gray-800 text-sm">🔥 Promo Aktif</h2>
@@ -185,7 +215,7 @@ export default function Landing() {
       </div>
 
       {/* ===== GAMES PREVIEW ===== */}
-      <div className="max-w-md mx-auto px-4 py-6">
+      <div className="max-w-md mx-auto px-4 pb-6">
         <h2 className="font-bold text-lg text-gray-800 mb-3">🎮 Game Seru</h2>
         <div className="grid grid-cols-3 gap-2">
           {GAMES_PREVIEW.map((g, i) => (
@@ -197,32 +227,6 @@ export default function Landing() {
               <div className="text-3xl mb-1">{g.emoji}</div>
               <p className="text-[10px] font-semibold text-gray-700">{g.name}</p>
             </button>
-          ))}
-        </div>
-      </div>
-
-      {/* ===== LAYANAN ===== */}
-      <div className="max-w-md mx-auto px-4 pb-6">
-        <h2 className="font-bold text-lg text-gray-800 mb-3">🔧 Layanan Kami</h2>
-        <div className="space-y-2">
-          {[
-            { icon: '🔧', title: 'Servis Rutin', desc: 'Perawatan berkala sesuai jadwal' },
-            { icon: '🛠️', title: 'Perbaikan', desc: 'Perbaikan berbagai kerusakan' },
-            { icon: '🏠', title: 'Layanan di Depan Pintu', desc: 'Servis langsung di lokasi Anda' },
-            { icon: '🎁', title: 'Promo Spesial', desc: 'Diskon servis berkala & sparepart' },
-          ].map((item, i) => (
-            <div
-              key={i}
-              className="bg-white rounded-xl p-3 shadow-sm flex items-center gap-3 hover:shadow-md transition"
-            >
-              <div className="bg-red-50 w-10 h-10 rounded-lg flex items-center justify-center text-xl">
-                {item.icon}
-              </div>
-              <div>
-                <p className="font-semibold text-sm text-gray-800">{item.title}</p>
-                <p className="text-xs text-gray-500">{item.desc}</p>
-              </div>
-            </div>
           ))}
         </div>
       </div>
