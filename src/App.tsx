@@ -10,6 +10,7 @@ import Rewards from './pages/Rewards'
 import ProtectedRoute from './components/ProtectedRoute'
 import Redeem from './pages/Redeem'
 import Leaderboard from './pages/Leaderboard'
+import History from './pages/History'
 
 export default function App() {
   const [ready, setReady] = useState(false)
@@ -91,6 +92,14 @@ export default function App() {
           element={
             <ProtectedRoute>
               <Leaderboard />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/history"
+          element={
+            <ProtectedRoute>
+              <History />
             </ProtectedRoute>
           }
         />

@@ -138,6 +138,12 @@ export default function Home() {
             >
               🏆 Leaderboard
             </button>
+            <button
+              onClick={() => navigate('/history')}
+              className="w-full mt-2 bg-white border-2 border-blue-500 text-blue-700 hover:bg-blue-50 font-semibold py-2 rounded-lg transition"
+            >
+              📜 Riwayat Poin
+            </button>
           </div>
 
           <div className="bg-blue-50 rounded-xl p-4 mt-3">
