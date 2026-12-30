@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { supabase } from '../lib/supabase'
 import Navbar from '../components/Navbar'
 import { GAMES } from '../games/registry'
 import { getGuestCount, incrementGuestCount, GUEST_LIMIT, setGuestGame, clearGuestGame } from '../lib/guest'
