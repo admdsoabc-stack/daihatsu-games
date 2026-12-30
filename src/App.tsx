@@ -12,6 +12,7 @@ import Redeem from './pages/Redeem'
 import Leaderboard from './pages/Leaderboard'
 import History from './pages/History'
 import AdminContent from './pages/AdminContent'
+import GuestHome from './pages/GuestHome'
 
 export default function App() {
   const [ready, setReady] = useState(false)
@@ -112,6 +113,7 @@ export default function App() {
             </ProtectedRoute>
           }
         />
+        <Route path="/guest" element={<GuestHome />} />
 
         {/* Fallback */}
         <Route path="*" element={<Navigate to="/" replace />} />

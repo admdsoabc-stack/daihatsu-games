@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import Navbar from '../components/Navbar'
 import { getStaff, getPromos, type Staff, type Promo } from '../lib/contentApi'
+import { getGuestCount, GUEST_LIMIT } from '../lib/guest'
 
 const SERVICES = [
   { icon: '📅', title: 'Booking Service', desc: 'Jadwalkan servis untuk hindari antrian', color: 'bg-red-50 text-red-600' },
@@ -12,12 +13,12 @@ const SERVICES = [
 ]
 
 const GAMES_PREVIEW = [
-  { name: 'Cari Perbedaan', emoji: '🔍' },
-  { name: 'Cari Kata', emoji: '🔤' },
-  { name: 'Mewarnai', emoji: '🎨' },
-  { name: 'Tidy Sort', emoji: '📦' },
-  { name: 'Puzzle Geser', emoji: '🧩' },
-  { name: 'Ular Tangga', emoji: '🐍' },
+  { name: 'Cari Perbedaan', emoji: '🔍', id: 'spot_difference' },
+  { name: 'Cari Kata', emoji: '🔤', id: 'word_search' },
+  { name: 'Mewarnai', emoji: '🎨', id: 'coloring' },
+  { name: 'Tidy Sort', emoji: '📦', id: 'room_puzzle' },
+  { name: 'Puzzle Geser', emoji: '🧩', id: 'slide_puzzle' },
+  { name: 'Ular Tangga', emoji: '🐍', id: 'snakes_ladders' },
 ]
 
 export default function Landing() {
@@ -27,11 +28,13 @@ export default function Landing() {
   const [promoIdx, setPromoIdx] = useState(0)
   const [staff, setStaff] = useState<Staff[]>([])
   const [promos, setPromos] = useState<Promo[]>([])
+  const [guestLeft, setGuestLeft] = useState(0)
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data }) => setIsLoggedIn(!!data.user))
     getStaff().then(setStaff)
     getPromos().then(setPromos)
+    setGuestLeft(Math.max(0, GUEST_LIMIT - getGuestCount()))
   }, [])
 
   useEffect(() => {
@@ -43,8 +46,11 @@ export default function Landing() {
   }, [promos])
 
   const handleMainGame = () => {
-    if (isLoggedIn) navigate('/home')
-    else setShowLoginModal(true)
+    if (isLoggedIn) {
+      navigate('/home')
+    } else {
+      setShowLoginModal(true)
+    }
   }
 
   const handleLogin = async () => {
@@ -52,6 +58,11 @@ export default function Landing() {
       provider: 'google',
       options: { redirectTo: `${window.location.origin}/home` },
     })
+  }
+
+  const handleGuestPlay = () => {
+    setShowLoginModal(false)
+    navigate('/guest')
   }
 
   return (
@@ -114,7 +125,7 @@ export default function Landing() {
         </div>
       </div>
 
-      {/* Promo Carousel (dari DB) */}
+      {/* Promo Carousel */}
       {promos.length > 0 && (
         <div className="max-w-md mx-auto px-4 pb-6">
           <div className="bg-white rounded-2xl shadow-lg p-4">
@@ -167,8 +178,8 @@ export default function Landing() {
       <div className="max-w-md mx-auto px-4 pb-6">
         <h2 className="font-bold text-lg text-gray-800 mb-3">🎮 Game Seru</h2>
         <div className="grid grid-cols-3 gap-2">
-          {GAMES_PREVIEW.map((g, i) => (
-            <button key={i} onClick={handleMainGame} className="bg-white rounded-xl p-3 shadow-sm hover:shadow-md hover:scale-105 transition text-center">
+          {GAMES_PREVIEW.map((g) => (
+            <button key={g.id} onClick={handleMainGame} className="bg-white rounded-xl p-3 shadow-sm hover:shadow-md hover:scale-105 transition text-center">
               <div className="text-3xl mb-1">{g.emoji}</div>
               <p className="text-[10px] font-semibold text-gray-700">{g.name}</p>
             </button>
@@ -176,7 +187,7 @@ export default function Landing() {
         </div>
       </div>
 
-      {/* Tim Petugas (dari DB) */}
+      {/* Tim Petugas */}
       {staff.length > 0 && (
         <div className="max-w-md mx-auto px-4 pb-6">
           <h2 className="font-bold text-lg text-gray-800 mb-3">👥 Tim Kami</h2>
@@ -230,17 +241,37 @@ export default function Landing() {
         © 2026 Astra Daihatsu Tasikmalaya
       </div>
 
-      {/* Login Modal */}
+      {/* Modal Login / Guest */}
       {showLoginModal && (
         <div className="fixed inset-0 bg-black/60 flex items-center justify-center p-4 z-50">
           <div className="bg-white rounded-2xl p-6 max-w-sm w-full text-center animate-fade-in-up">
             <div className="text-4xl mb-2">🎮</div>
-            <h3 className="font-bold text-lg mb-2">Login Dulu Yuk</h3>
-            <p className="text-sm text-gray-500 mb-4">Untuk main game & kumpulkan poin, login dengan Google.</p>
-            <button onClick={handleLogin} className="w-full bg-red-600 hover:bg-red-700 text-white font-semibold py-2 rounded-lg transition mb-2">
-              Login dengan Google
+            <h3 className="font-bold text-lg mb-2">Mau Main Game?</h3>
+            <p className="text-sm text-gray-500 mb-4">
+              Login untuk kumpulkan poin & tukar hadiah, atau coba gratis dulu!
+            </p>
+            <button
+              onClick={handleLogin}
+              className="w-full bg-red-600 hover:bg-red-700 text-white font-semibold py-2.5 rounded-lg transition mb-2"
+            >
+              🔐 Login dengan Google
             </button>
-            <button onClick={() => setShowLoginModal(false)} className="w-full text-sm text-gray-400 hover:text-gray-600">
+            {guestLeft > 0 ? (
+              <button
+                onClick={handleGuestPlay}
+                className="w-full bg-green-100 hover:bg-green-200 text-green-700 font-semibold py-2.5 rounded-lg transition mb-2"
+              >
+                🎮 Coba Gratis ({guestLeft}x tersisa)
+              </button>
+            ) : (
+              <div className="bg-yellow-50 border border-yellow-300 text-yellow-800 text-xs p-2 rounded-lg mb-2">
+                Kesempatan coba gratis sudah habis. Login untuk lanjut main!
+              </div>
+            )}
+            <button
+              onClick={() => setShowLoginModal(false)}
+              className="w-full text-sm text-gray-400 hover:text-gray-600"
+            >
               Nanti saja
             </button>
           </div>

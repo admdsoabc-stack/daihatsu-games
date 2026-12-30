@@ -58,7 +58,26 @@ export default function Navbar() {
     )
   }
 
-  // Navbar protected
+  // Navbar di halaman guest (belum login)
+  if (location.pathname === '/guest' && !isLoggedIn) {
+    return (
+      <nav className="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-gray-200">
+        <div className="max-w-md mx-auto px-4 py-3 flex justify-between items-center">
+          <Link to="/" className="font-bold text-red-600 text-lg flex items-center gap-1">
+            🚗 FunTasik
+          </Link>
+          <button
+            onClick={() => navigate('/login')}
+            className="bg-red-600 hover:bg-red-700 text-white text-sm font-semibold px-3 py-1.5 rounded-lg transition"
+          >
+            Login
+          </button>
+        </div>
+      </nav>
+    )
+  }
+
+  // Navbar protected (user login)
   return (
     <nav className="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-gray-200 shadow-sm">
       <div className="max-w-2xl mx-auto px-4 py-3 flex justify-between items-center">
