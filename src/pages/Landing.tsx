@@ -2,7 +2,17 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import Navbar from '../components/Navbar'
-import { getStaff, getPromos, type Staff, type Promo } from '../lib/contentApi'
+import {
+  getStaff,
+  getPromos,
+  getOperatingHours,
+  isOpenNow,
+  formatHour,
+  DAY_NAMES,
+  type Staff,
+  type Promo,
+  type OperatingHour,
+} from '../lib/contentApi'
 import { getGuestCount, GUEST_LIMIT } from '../lib/guest'
 
 const SERVICES = [
@@ -21,6 +31,12 @@ const GAMES_PREVIEW = [
   { name: 'Ular Tangga', emoji: '🐍', id: 'snakes_ladders' },
 ]
 
+const TESTIMONIALS = [
+  { name: 'Budi S.', car: 'Ayla', rating: 5, text: 'Servis cepat dan rapi, sambil nunggu bisa main game!' },
+  { name: 'Siti A.', car: 'Xenia', rating: 5, text: 'Booking online gampang, gak perlu antre lama.' },
+  { name: 'Andi W.', car: 'Terios', rating: 5, text: 'Mekaniknya ramah dan profesional. Recommended!' },
+]
+
 export default function Landing() {
   const navigate = useNavigate()
   const [isLoggedIn, setIsLoggedIn] = useState(false)
@@ -29,14 +45,37 @@ export default function Landing() {
   const [staff, setStaff] = useState<Staff[]>([])
   const [promos, setPromos] = useState<Promo[]>([])
   const [guestLeft, setGuestLeft] = useState(0)
+  const [operatingHours, setOperatingHours] = useState<OperatingHour[]>([])
+  const [openStatus, setOpenStatus] = useState(false)
+  const [todayHours, setTodayHours] = useState<OperatingHour | null>(null)
 
+  // Load semua data awal
   useEffect(() => {
     supabase.auth.getUser().then(({ data }) => setIsLoggedIn(!!data.user))
     getStaff().then(setStaff)
     getPromos().then(setPromos)
     setGuestLeft(Math.max(0, GUEST_LIMIT - getGuestCount()))
+
+    getOperatingHours().then(hours => {
+      setOperatingHours(hours)
+      const check = isOpenNow(hours)
+      setOpenStatus(check.open)
+      setTodayHours(check.today)
+    })
   }, [])
 
+  // Cek ulang jam buka tiap menit
+  useEffect(() => {
+    if (operatingHours.length === 0) return
+    const interval = setInterval(() => {
+      const check = isOpenNow(operatingHours)
+      setOpenStatus(check.open)
+      setTodayHours(check.today)
+    }, 60000)
+    return () => clearInterval(interval)
+  }, [operatingHours])
+
+  // Auto-slide promo
   useEffect(() => {
     if (promos.length === 0) return
     const interval = setInterval(() => {
@@ -46,11 +85,8 @@ export default function Landing() {
   }, [promos])
 
   const handleMainGame = () => {
-    if (isLoggedIn) {
-      navigate('/home')
-    } else {
-      setShowLoginModal(true)
-    }
+    if (isLoggedIn) navigate('/home')
+    else setShowLoginModal(true)
   }
 
   const handleLogin = async () => {
@@ -64,6 +100,16 @@ export default function Landing() {
     setShowLoginModal(false)
     navigate('/guest')
   }
+
+  const handlePromoClick = (promo: Promo) => {
+    if (promo.cta_url) {
+      window.open(promo.cta_url, '_blank')
+    } else {
+      window.open('https://wa.me/6281234567890?text=Halo%20saya%20tertarik%20promo%20' + encodeURIComponent(promo.title), '_blank')
+    }
+  }
+
+  const mapEmbedUrl = 'https://www.google.com/maps?q=Jl.+Ir.+H.+Juanda+No.+20,+Tasikmalaya&output=embed'
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -103,6 +149,17 @@ export default function Landing() {
               Servis mobil sambil main game. Kumpulkan poin, tukar hadiah!
             </p>
           </div>
+
+          {/* Status buka (dinamis dari DB) */}
+          <div className="flex justify-center mb-6 animate-fade-in-up" style={{ animationDelay: '0.15s' }}>
+            <div className={`inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold ${
+              openStatus ? 'bg-green-500 text-white' : 'bg-gray-700 text-gray-200'
+            }`}>
+              <span className={`w-2 h-2 rounded-full ${openStatus ? 'bg-white animate-pulse' : 'bg-gray-400'}`} />
+              {openStatus ? 'Buka Sekarang' : 'Sedang Tutup'}
+            </div>
+          </div>
+
           <div className="animate-fade-in-up" style={{ animationDelay: '0.2s' }}>
             <button onClick={handleMainGame} className="animate-glow-pulse w-full bg-white text-red-600 font-bold py-4 rounded-2xl hover:scale-105 transition-transform duration-200 text-lg">
               🎮 Main Game & Kumpulkan Poin
@@ -146,9 +203,10 @@ export default function Landing() {
               {promos.map((promo, i) => (
                 <div
                   key={promo.id}
-                  className={`absolute inset-0 transition-all duration-500 ease-out rounded-xl overflow-hidden ${
+                  className={`absolute inset-0 transition-all duration-500 ease-out rounded-xl overflow-hidden cursor-pointer ${
                     i === promoIdx ? 'opacity-100 translate-x-0' : i < promoIdx ? 'opacity-0 -translate-x-full' : 'opacity-0 translate-x-full'
                   }`}
+                  onClick={() => i === promoIdx && handlePromoClick(promo)}
                 >
                   {promo.image_url ? (
                     <img src={promo.image_url} alt={promo.title} className="w-full h-full object-cover" />
@@ -170,6 +228,7 @@ export default function Landing() {
                 </div>
               ))}
             </div>
+            <p className="text-center text-[10px] text-gray-400 mt-2">Klik promo untuk info lebih lanjut via WhatsApp</p>
           </div>
         </div>
       )}
@@ -219,17 +278,66 @@ export default function Landing() {
         </div>
       )}
 
+      {/* Testimoni */}
+      <div className="max-w-md mx-auto px-4 pb-6">
+        <h2 className="font-bold text-lg text-gray-800 mb-3">⭐ Kata Customer</h2>
+        <div className="space-y-2">
+          {TESTIMONIALS.map((t, i) => (
+            <div key={i} className="bg-white rounded-xl p-3 shadow-sm">
+              <div className="flex items-start gap-2">
+                <div className="bg-red-100 text-red-600 w-9 h-9 rounded-full flex items-center justify-center text-sm font-bold flex-shrink-0">
+                  {t.name.charAt(0)}
+                </div>
+                <div className="flex-1">
+                  <div className="flex items-center gap-2">
+                    <p className="font-semibold text-sm text-gray-800">{t.name}</p>
+                    <span className="text-[10px] text-gray-400">• {t.car}</span>
+                  </div>
+                  <div className="text-xs text-yellow-500">{'★'.repeat(t.rating)}</div>
+                  <p className="text-xs text-gray-600 mt-1 italic">"{t.text}"</p>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
       {/* Kontak & Lokasi */}
       <div className="max-w-md mx-auto px-4 pb-6">
         <h2 className="font-bold text-lg text-gray-800 mb-3">📍 Kontak & Lokasi</h2>
         <div className="bg-white rounded-xl p-4 shadow-sm space-y-3">
-          <div className="flex items-start gap-3">
-            <span className="text-xl">📍</span>
+          <div className="grid grid-cols-2 gap-3">
             <div>
-              <p className="text-sm font-medium text-gray-800">Alamat</p>
-              <p className="text-xs text-gray-500">Jl. Ir. H. Juanda No. 20, Tasikmalaya</p>
+              <p className="text-xs text-gray-400">Alamat</p>
+              <p className="text-xs font-medium text-gray-800 leading-tight">Jl. Ir. H. Juanda No. 20, Tasikmalaya</p>
+            </div>
+            <div>
+              <p className="text-xs text-gray-400">Jam Operasional</p>
+              {todayHours && todayHours.is_open && todayHours.open_time && todayHours.close_time ? (
+                <p className="text-xs font-medium text-gray-800">
+                  {DAY_NAMES[todayHours.day_of_week]}: {formatHour(todayHours.open_time)}–{formatHour(todayHours.close_time)}
+                </p>
+              ) : (
+                <p className="text-xs font-medium text-gray-800">Tutup hari ini</p>
+              )}
+              <p className="text-[10px] text-gray-400 mt-0.5">
+                Sen–Jum 08.00–16.00 • Sab 08.00–12.00
+              </p>
             </div>
           </div>
+
+          <div className="rounded-xl overflow-hidden border border-gray-200">
+            <iframe
+              title="Lokasi Bengkel"
+              src={mapEmbedUrl}
+              width="100%"
+              height="180"
+              style={{ border: 0 }}
+              loading="lazy"
+              referrerPolicy="no-referrer-when-downgrade"
+            />
+          </div>
+
           <a href="https://maps.google.com/?q=Jl.+Ir.+H.+Juanda+No.+20,+Tasikmalaya" target="_blank" rel="noopener noreferrer" className="block w-full text-center bg-red-600 hover:bg-red-700 text-white font-semibold py-2 rounded-lg text-sm transition">
             📍 Buka di Google Maps
           </a>

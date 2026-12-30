@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import Navbar from '../components/Navbar'
-import type { Staff, Promo } from '../lib/contentApi'
+import { DAY_NAMES, type Staff, type Promo, type OperatingHour } from '../lib/contentApi'
 
 type StaffForm = {
   id?: string
@@ -42,9 +42,10 @@ function validateImageDimensions(file: File, targetAspect: number, tolerance = 0
 }
 
 export default function AdminContent() {
-  const [tab, setTab] = useState<'staff' | 'promos'>('staff')
+  const [tab, setTab] = useState<'staff' | 'promos' | 'hours'>('staff')
   const [staff, setStaff] = useState<Staff[]>([])
   const [promos, setPromos] = useState<Promo[]>([])
+  const [operatingHours, setOperatingHours] = useState<OperatingHour[]>([])
   const [loading, setLoading] = useState(true)
   const [uploading, setUploading] = useState<string | null>(null)
 
@@ -53,13 +54,14 @@ export default function AdminContent() {
   const [saving, setSaving] = useState(false)
 
   const loadAll = async () => {
-    // Untuk admin, ambil semua (termasuk non-aktif) — perlu query khusus
-    const [s, p] = await Promise.all([
+    const [s, p, h] = await Promise.all([
       supabase.from('staff').select('*').order('display_order', { ascending: true }),
       supabase.from('promos').select('*').order('display_order', { ascending: true }),
+      supabase.from('operating_hours').select('*').order('day_of_week', { ascending: true }),
     ])
     setStaff((s.data ?? []) as Staff[])
     setPromos((p.data ?? []) as Promo[])
+    setOperatingHours((h.data ?? []) as OperatingHour[])
     setLoading(false)
   }
 
@@ -128,7 +130,6 @@ export default function AdminContent() {
   const uploadStaffPhoto = async (staffId: string, file: File) => {
     if (file.size > 2 * 1024 * 1024) { alert('Ukuran maksimal 2MB'); return }
 
-    // Validasi dimensi 1:1
     const check = await validateImageDimensions(file, 1, 0.15)
     if (!check.ok) {
       alert(`Foto petugas harus persegi (1:1). Gambar kamu: ${check.width}×${check.height}. Disarankan 400×400 px.`)
@@ -142,7 +143,6 @@ export default function AdminContent() {
     if (error) { alert('Upload gagal: ' + error.message); setUploading(null); return }
 
     const { data } = supabase.storage.from('public-assets').getPublicUrl(path)
-    // cache buster biar gambar baru tidak kena cache
     const url = data.publicUrl + '?v=' + Date.now()
     await supabase.from('staff').update({ photo_url: url }).eq('id', staffId)
     setUploading(null)
@@ -207,7 +207,6 @@ export default function AdminContent() {
   const uploadPromoImage = async (promoId: string, file: File) => {
     if (file.size > 5 * 1024 * 1024) { alert('Ukuran maksimal 5MB'); return }
 
-    // Validasi dimensi 16:9
     const check = await validateImageDimensions(file, 16 / 9, 0.2)
     if (!check.ok) {
       alert(`Gambar promo harus mendekati 16:9. Gambar kamu: ${check.width}×${check.height}. Disarankan 800×450 px.`)
@@ -227,6 +226,15 @@ export default function AdminContent() {
     loadAll()
   }
 
+  // ============ OPERATING HOURS ============
+  const updateHour = async (id: string, patch: Partial<OperatingHour>) => {
+    await supabase
+      .from('operating_hours')
+      .update({ ...patch, updated_at: new Date().toISOString() })
+      .eq('id', id)
+    loadAll()
+  }
+
   if (loading) return <div className="min-h-screen flex items-center justify-center">Loading...</div>
 
   return (
@@ -236,7 +244,7 @@ export default function AdminContent() {
         <h1 className="font-bold text-lg mb-4">🛠️ Panel Admin — Konten</h1>
 
         <div className="flex gap-2 mb-4">
-          {(['staff','promos'] as const).map(t => (
+          {(['staff','promos','hours'] as const).map(t => (
             <button
               key={t}
               onClick={() => setTab(t)}
@@ -244,7 +252,7 @@ export default function AdminContent() {
                 tab === t ? 'bg-red-600 text-white' : 'bg-white text-gray-700'
               }`}
             >
-              {t === 'staff' ? '👥 Petugas' : '🔥 Promo'}
+              {t === 'staff' ? '👥 Petugas' : t === 'promos' ? '🔥 Promo' : '🕒 Jam Buka'}
             </button>
           ))}
         </div>
@@ -344,6 +352,49 @@ export default function AdminContent() {
                       <button onClick={() => deletePromo(p.id)} className="text-xs bg-red-50 text-red-700 px-2 py-1 rounded hover:bg-red-100">🗑️ Hapus</button>
                     </div>
                   </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* OPERATING HOURS */}
+        {tab === 'hours' && (
+          <div className="space-y-3">
+            <div className="bg-blue-50 border border-blue-200 rounded-xl p-3 text-xs text-blue-800">
+              💡 Atur jam operasional per hari. Perubahan langsung tampil di Landing (badge "Buka Sekarang" & jam operasional).
+            </div>
+            {operatingHours.map(h => (
+              <div key={h.id} className="bg-white rounded-xl shadow p-4">
+                <div className="flex items-center justify-between gap-3 flex-wrap">
+                  <div className="flex items-center gap-3">
+                    <p className="font-bold text-sm w-20">{DAY_NAMES[h.day_of_week]}</p>
+                    <label className="flex items-center gap-1 text-xs">
+                      <input
+                        type="checkbox"
+                        checked={h.is_open}
+                        onChange={e => updateHour(h.id, { is_open: e.target.checked })}
+                      />
+                      Buka
+                    </label>
+                  </div>
+                  {h.is_open && (
+                    <div className="flex items-center gap-1">
+                      <input
+                        type="time"
+                        value={h.open_time?.slice(0, 5) ?? ''}
+                        onChange={e => updateHour(h.id, { open_time: e.target.value ? e.target.value + ':00' : null })}
+                        className="border rounded px-2 py-1 text-xs"
+                      />
+                      <span className="text-gray-400">–</span>
+                      <input
+                        type="time"
+                        value={h.close_time?.slice(0, 5) ?? ''}
+                        onChange={e => updateHour(h.id, { close_time: e.target.value ? e.target.value + ':00' : null })}
+                        className="border rounded px-2 py-1 text-xs"
+                      />
+                    </div>
+                  )}
                 </div>
               </div>
             ))}
