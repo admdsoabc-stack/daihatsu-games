@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import Navbar from '../components/Navbar'
-import { getStaff, getPromos, type Staff, type Promo } from '../lib/contentApi'
+import type { Staff, Promo } from '../lib/contentApi'
 
 type StaffForm = {
   id?: string

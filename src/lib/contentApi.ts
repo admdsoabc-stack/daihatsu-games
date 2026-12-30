@@ -8,6 +8,7 @@ export type Staff = {
   phone: string | null
   whatsapp: string | null
   display_order: number
+  is_active: boolean
 }
 
 export type Promo = {
@@ -17,6 +18,7 @@ export type Promo = {
   image_url: string | null
   cta_url: string | null
   display_order: number
+  is_active: boolean
 }
 
 export async function getStaff(): Promise<Staff[]> {
