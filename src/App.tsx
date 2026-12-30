@@ -11,6 +11,7 @@ import ProtectedRoute from './components/ProtectedRoute'
 import Redeem from './pages/Redeem'
 import Leaderboard from './pages/Leaderboard'
 import History from './pages/History'
+import AdminContent from './pages/AdminContent'
 
 export default function App() {
   const [ready, setReady] = useState(false)
@@ -100,6 +101,14 @@ export default function App() {
           element={
             <ProtectedRoute>
               <History />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/admin-content"
+          element={
+            <ProtectedRoute>
+              <AdminContent />
             </ProtectedRoute>
           }
         />

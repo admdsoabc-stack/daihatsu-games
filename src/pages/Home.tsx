@@ -157,12 +157,20 @@ export default function Home() {
           </div>
 
           {(profile?.role === 'cashier' || profile?.role === 'admin') && (
-            <button
-              onClick={() => navigate('/cashier')}
-              className="w-full mt-4 bg-red-600 hover:bg-red-700 text-white font-semibold py-2 rounded-lg transition"
-            >
-              🧑‍💼 Panel Kasir
-            </button>
+            <>
+              <button
+                onClick={() => navigate('/cashier')}
+                className="w-full mt-4 bg-red-600 hover:bg-red-700 text-white font-semibold py-2 rounded-lg transition"
+              >
+                🧑‍💼 Panel Kasir
+              </button>
+              <button
+                onClick={() => navigate('/admin-content')}
+                className="w-full mt-2 bg-purple-600 hover:bg-purple-700 text-white font-semibold py-2 rounded-lg transition"
+              >
+                🛠️ Kelola Konten
+              </button>
+            </>
           )}
         </div>
 
