@@ -28,10 +28,7 @@ function floodFill(
   const startG = data[startIdx + 1]
   const startB = data[startIdx + 2]
 
-  // Jika area sudah berwarna sama dengan fillColor → skip
   if (startR === fillColor[0] && startG === fillColor[1] && startB === fillColor[2]) return
-
-  // Jika klik kena garis hitam (edge) → skip (tidak isi)
   if (startR < 50 && startG < 50 && startB < 50) return
 
   const stack: [number, number][] = [[startX, startY]]
@@ -50,7 +47,6 @@ function floodFill(
     const g = data[i + 1]
     const b = data[i + 2]
 
-    // Cek apakah warna sama dengan warna awal (toleransi)
     if (Math.abs(r - startR) > 30 || Math.abs(g - startG) > 30 || Math.abs(b - startB) > 30) continue
 
     data[i] = fillColor[0]
@@ -78,6 +74,7 @@ export default function Game({ onComplete, onExit }: Props) {
   const [activeColor, setActiveColor] = useState(COLOR_PALETTE[0])
   const [saved, setSaved] = useState(false)
   const [loading, setLoading] = useState(true)
+  const [errorMsg, setErrorMsg] = useState('')
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const [startTime] = useState(Date.now())
 
@@ -88,10 +85,10 @@ export default function Game({ onComplete, onExit }: Props) {
     return () => stopBgm()
   }, [])
 
-  // Load gambar → generate line art
   useEffect(() => {
     const load = async () => {
       setLoading(true)
+      setErrorMsg('')
       try {
         const lineArtCanvas = await generateLineArt(image.url, CANVAS_SIZE)
         const target = canvasRef.current
@@ -102,6 +99,7 @@ export default function Game({ onComplete, onExit }: Props) {
         ctx.drawImage(lineArtCanvas, 0, 0)
       } catch (err) {
         console.error('Load error:', err)
+        setErrorMsg((err as Error).message)
       }
       setLoading(false)
     }
@@ -185,12 +183,17 @@ export default function Game({ onComplete, onExit }: Props) {
         <div className="w-16" />
       </div>
 
-      {/* Canvas */}
       <div className="flex-1 flex items-center justify-center bg-white rounded-2xl shadow-lg p-4 max-w-xl mx-auto w-full">
         {loading ? (
           <div className="text-center text-gray-500">
             <div className="text-2xl mb-2">⏳</div>
             <p className="text-sm">Memuat gambar...</p>
+          </div>
+        ) : errorMsg ? (
+          <div className="text-center text-red-500">
+            <div className="text-3xl mb-2">⚠️</div>
+            <p className="text-sm font-semibold mb-1">Gagal memuat gambar</p>
+            <p className="text-xs text-gray-500">{errorMsg}</p>
           </div>
         ) : (
           <canvas
@@ -202,7 +205,6 @@ export default function Game({ onComplete, onExit }: Props) {
         )}
       </div>
 
-      {/* Palet warna */}
       <div className="bg-white rounded-xl shadow p-3 mt-3 max-w-xl mx-auto w-full">
         <p className="text-xs text-gray-500 mb-2">Pilih warna:</p>
         <div className="flex flex-wrap gap-2 justify-center">
@@ -220,18 +222,17 @@ export default function Game({ onComplete, onExit }: Props) {
         </div>
       </div>
 
-      {/* Tombol aksi */}
       <div className="flex gap-2 mt-3 max-w-xl mx-auto w-full">
         <button
           onClick={handleSave}
-          disabled={loading}
+          disabled={loading || !!errorMsg}
           className="flex-1 bg-red-600 hover:bg-red-700 disabled:bg-gray-300 text-white font-semibold py-2 rounded-lg transition"
         >
           💾 Download
         </button>
         <button
           onClick={handleShare}
-          disabled={loading}
+          disabled={loading || !!errorMsg}
           className="flex-1 bg-blue-600 hover:bg-blue-700 disabled:bg-gray-300 text-white font-semibold py-2 rounded-lg transition"
         >
           📤 Share
