@@ -1,6 +1,6 @@
 import { useState, useMemo, useEffect, useRef } from 'react'
 import type { GameResult } from '../types'
-import { generateSpotSession, type Difference } from './config'
+import { generateSpotSession } from './config'
 import { playSuccess, playWrong, playWin, playGameOver, playTick, startBgm, stopBgm } from '../../lib/sounds'
 
 type Props = {
