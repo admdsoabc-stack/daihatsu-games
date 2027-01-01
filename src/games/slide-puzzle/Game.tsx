@@ -42,7 +42,7 @@ function shuffleBoard(): number[] {
   return arr
 }
 
-export default function Game({ stageId, onComplete, onExit }: Props) {
+export default function Game({ onComplete, onExit }: Props) {
   const [image] = useState(() => getRandomSlideImage())
   const [board, setBoard] = useState<number[]>(() => shuffleBoard())
   const [moves, setMoves] = useState(0)
