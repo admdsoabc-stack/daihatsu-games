@@ -4,7 +4,6 @@ import { supabase } from '../lib/supabase'
 import Navbar from '../components/Navbar'
 import { saveGameResult } from '../lib/gameApi'
 import { GAMES } from '../games/registry'
-import { getGuestCount, GUEST_LIMIT } from '../lib/guest'
 
 type Profile = {
   full_name: string
