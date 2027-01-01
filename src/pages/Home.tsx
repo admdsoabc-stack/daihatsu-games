@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import Navbar from '../components/Navbar'
 import { saveGameResult } from '../lib/gameApi'
 import { GAMES } from '../games/registry'
-import Navbar from '../components/Navbar'
+import { getGuestCount, GUEST_LIMIT } from '../lib/guest'
 
 type Profile = {
   full_name: string
@@ -17,8 +18,10 @@ type Profile = {
 
 export default function Home() {
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
   const [profile, setProfile] = useState<Profile | null>(null)
   const [activeGame, setActiveGame] = useState<string | null>(null)
+  const [autoStartDone, setAutoStartDone] = useState(false)
 
   const loadProfile = async () => {
     const { data: { user } } = await supabase.auth.getUser()
@@ -50,14 +53,39 @@ export default function Home() {
     init()
   }, [])
 
-  const startGame = async (gameId: string) => {
+  // Auto-start game dari query param (?game=xxx) — deep link dari Landing
+  useEffect(() => {
+    const gameParam = searchParams.get('game')
+    if (!gameParam || autoStartDone || !profile) return
+
+    const exists = GAMES.some(g => g.id === gameParam)
+    if (!exists) {
+      setAutoStartDone(true)
+      return
+    }
+
+    if ((profile.credits ?? 0) <= 0) {
+      alert('Credit habis! Silakan hubungi Service Advisor (SA) untuk menambah credit.')
+      setAutoStartDone(true)
+      navigate('/home', { replace: true })
+      return
+    }
+
+    setAutoStartDone(true)
+    startGame(gameParam, true)
+    navigate('/home', { replace: true })
+  }, [profile, searchParams, autoStartDone])
+
+  const startGame = async (gameId: string, skipConfirm = false) => {
     if ((profile?.credits ?? 0) <= 0) {
       alert('Credit habis! Silakan hubungi Service Advisor (SA) untuk menambah credit.')
       return
     }
 
-    const confirmStart = confirm('Mulai game? 1 credit akan terpakai.')
-    if (!confirmStart) return
+    if (!skipConfirm) {
+      const confirmStart = confirm('Mulai game? 1 credit akan terpakai.')
+      if (!confirmStart) return
+    }
 
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) return
@@ -83,7 +111,7 @@ export default function Home() {
     try {
       const response = await saveGameResult(
         activeGame!,
-        0, // 0 = mode random
+        0,
         result.score,
         result.duration
       )
@@ -92,7 +120,11 @@ export default function Home() {
         alert(`Hebat! Kamu menyelesaikan game dan mendapat ${response.points_earned} poin!`)
         await loadProfile()
       } else {
-        alert(`Game selesai, tapi poin gagal disimpan: ${response?.reason ?? 'unknown'}`)
+        if (response?.reason === 'daily_cap_reached') {
+          alert('Kamu sudah mencapai batas poin harian dari game. Besok bisa kumpulkan lagi ya!')
+        } else {
+          alert(`Game selesai, tapi poin gagal disimpan: ${response?.reason ?? 'unknown'}`)
+        }
       }
     } catch (err) {
       alert('Terjadi kesalahan sistem saat menyimpan poin.')

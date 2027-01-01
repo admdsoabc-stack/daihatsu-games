@@ -49,7 +49,6 @@ export default function Landing() {
   const [openStatus, setOpenStatus] = useState(false)
   const [todayHours, setTodayHours] = useState<OperatingHour | null>(null)
 
-  // Load semua data awal
   useEffect(() => {
     supabase.auth.getUser().then(({ data }) => setIsLoggedIn(!!data.user))
     getStaff().then(setStaff)
@@ -64,7 +63,6 @@ export default function Landing() {
     })
   }, [])
 
-  // Cek ulang jam buka tiap menit
   useEffect(() => {
     if (operatingHours.length === 0) return
     const interval = setInterval(() => {
@@ -75,7 +73,6 @@ export default function Landing() {
     return () => clearInterval(interval)
   }, [operatingHours])
 
-  // Auto-slide promo
   useEffect(() => {
     if (promos.length === 0) return
     const interval = setInterval(() => {
@@ -87,6 +84,15 @@ export default function Landing() {
   const handleMainGame = () => {
     if (isLoggedIn) navigate('/home')
     else setShowLoginModal(true)
+  }
+
+  // BARU: klik card game — kalau sudah login, langsung deep-link ke game
+  const handleGameCard = (gameId: string) => {
+    if (isLoggedIn) {
+      navigate(`/home?game=${gameId}`)
+    } else {
+      setShowLoginModal(true)
+    }
   }
 
   const handleLogin = async () => {
@@ -150,7 +156,6 @@ export default function Landing() {
             </p>
           </div>
 
-          {/* Status buka (dinamis dari DB) */}
           <div className="flex justify-center mb-6 animate-fade-in-up" style={{ animationDelay: '0.15s' }}>
             <div className={`inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold ${
               openStatus ? 'bg-green-500 text-white' : 'bg-gray-700 text-gray-200'
@@ -238,7 +243,11 @@ export default function Landing() {
         <h2 className="font-bold text-lg text-gray-800 mb-3">🎮 Game Seru</h2>
         <div className="grid grid-cols-3 gap-2">
           {GAMES_PREVIEW.map((g) => (
-            <button key={g.id} onClick={handleMainGame} className="bg-white rounded-xl p-3 shadow-sm hover:shadow-md hover:scale-105 transition text-center">
+            <button
+              key={g.id}
+              onClick={() => handleGameCard(g.id)}
+              className="bg-white rounded-xl p-3 shadow-sm hover:shadow-md hover:scale-105 transition text-center"
+            >
               <div className="text-3xl mb-1">{g.emoji}</div>
               <p className="text-[10px] font-semibold text-gray-700">{g.name}</p>
             </button>
