@@ -14,8 +14,6 @@ export type PuzzleCategory = {
 
 const BUCKET = 'https://dtojpdinhmhigykgdmpb.supabase.co/storage/v1/object/public/public-assets/room-puzzle'
 
-// Daftar semua mobil (1 file = 1 kategori)
-// Nama kategori = nama file tanpa ekstensi (dirapikan)
 export const ALL_CARS: { id: string; name: string; file: string; icon: string }[] = [
   { id: 'ayla-red',         name: 'Ayla Red',         file: 'Ayla%20Red.png',             icon: '🚗' },
   { id: 'granmax-bv',       name: 'GranMax BV',       file: 'Granmax%20BV.png',           icon: '🚐' },
@@ -46,14 +44,13 @@ export const BG_IMAGES: string[] = [
   `${BUCKET}/BG%20(7).jpg`,
 ]
 
-// Generate sesi: 3 kategori acak × 3 item (9 item total)
-// Setiap kategori = 3 gambar PERSIS SAMA (copy dari file yang sama)
-export function generatePuzzleSession(): {
+// Generate sesi: 9 kategori acak × 3 item = 27 item
+export function generateFullSession(): {
   categories: PuzzleCategory[]
   items: PuzzleItem[]
 } {
   const shuffled = [...ALL_CARS].sort(() => Math.random() - 0.5)
-  const picked = shuffled.slice(0, 3)
+  const picked = shuffled.slice(0, 9)
 
   const categories: PuzzleCategory[] = picked.map(car => ({
     id: car.id,
