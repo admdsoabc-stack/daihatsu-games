@@ -36,22 +36,17 @@ export default function Game({ stageId, onComplete, onExit }: Props) {
     return () => stopBgm()
   }, [])
 
-  // Timer countdown
   useEffect(() => {
     if (gameOver || gameWon) return
     const interval = setInterval(() => {
       setTimeLeft(t => {
-        if (t <= 1) {
-          clearInterval(interval)
-          return 0
-        }
+        if (t <= 1) { clearInterval(interval); return 0 }
         return t - 1
       })
     }, 1000)
     return () => clearInterval(interval)
   }, [gameOver, gameWon])
 
-  // Waktu habis → game over
   useEffect(() => {
     if (timeLeft === 0 && !gameWon && !gameOver && !completedRef.current) {
       completedRef.current = true
@@ -64,7 +59,6 @@ export default function Game({ stageId, onComplete, onExit }: Props) {
     }
   }, [timeLeft, gameWon, gameOver, onComplete, startTime])
 
-  // Tick saat waktu <= 20 detik
   useEffect(() => {
     if (timeLeft > 0 && timeLeft <= 20 && !gameOver && !gameWon) {
       playTick()
@@ -84,7 +78,6 @@ export default function Game({ stageId, onComplete, onExit }: Props) {
     const x = ((e.clientX - rect.left) / rect.width) * 100
     const y = ((e.clientY - rect.top) / rect.height) * 100
 
-    // Cari perbedaan yang cocok (dalam radius 8%)
     const hit = differences.find(d =>
       !foundIds.includes(d.id) &&
       Math.abs(d.x - x) < 8 &&
@@ -107,7 +100,6 @@ export default function Game({ stageId, onComplete, onExit }: Props) {
         }, 1200)
       }
     } else {
-      // Salah → kurangi waktu 5 detik
       setTimeLeft(t => Math.max(0, t - 5))
       setWrongCell({ x, y })
       setTimeout(() => setWrongCell(null), 400)
@@ -116,6 +108,8 @@ export default function Game({ stageId, onComplete, onExit }: Props) {
   }
 
   const timeDanger = timeLeft <= 20
+  const showAll = gameOver || gameWon
+  const missedCount = differences.filter(d => !foundIds.includes(d.id)).length
 
   return (
     <div className="min-h-screen bg-gray-100 p-4 flex flex-col">
@@ -137,22 +131,41 @@ export default function Game({ stageId, onComplete, onExit }: Props) {
       </div>
 
       <div className="flex-1 flex flex-col md:flex-row gap-4 max-w-4xl mx-auto w-full relative">
-        {/* Gambar Kiri — bisa diklik (tapi tanpa perbedaan visual) */}
+        {/* Gambar Kiri */}
         <div
           onClick={handleImageClick}
-          className={`flex-1 w-full relative cursor-crosshair overflow-hidden border-4 border-white shadow-lg rounded-xl bg-gray-200 ${gameOver || gameWon ? 'opacity-50' : ''}`}
+          className={`flex-1 w-full relative cursor-crosshair overflow-hidden border-4 border-white shadow-lg rounded-xl bg-gray-200 ${showAll ? 'opacity-80' : ''}`}
         >
           <img src={bgImage} alt="Gambar Asli" className="w-full h-full object-cover" draggable={false} />
-          {/* Tanda X untuk perbedaan yang ditemukan */}
-          {differences.filter(d => foundIds.includes(d.id)).map(d => (
+
+          {showAll && differences.map(d => {
+            const found = foundIds.includes(d.id)
+            return (
+              <div
+                key={d.id}
+                className={`absolute border-4 rounded-full -translate-x-1/2 -translate-y-1/2 flex items-center justify-center ${
+                  found ? 'border-green-500 bg-green-500/20' : 'border-red-600 bg-red-600/20'
+                }`}
+                style={{
+                  left: `${d.x}%`, top: `${d.y}%`,
+                  width: `${d.size + 4}%`, height: `${d.size + 4}%`,
+                }}
+              >
+                <span className={found ? 'text-green-700' : 'text-red-700'}
+                  style={{ fontSize: 'clamp(10px, 1.8vw, 18px)', fontWeight: 700 }}>
+                  {found ? '✓' : '?'}
+                </span>
+              </div>
+            )
+          })}
+
+          {!showAll && differences.filter(d => foundIds.includes(d.id)).map(d => (
             <div
               key={d.id}
               className="absolute border-4 border-red-500 rounded-full -translate-x-1/2 -translate-y-1/2 flex items-center justify-center bg-red-500/20"
               style={{
-                left: `${d.x}%`,
-                top: `${d.y}%`,
-                width: `${d.size + 4}%`,
-                height: `${d.size + 4}%`,
+                left: `${d.x}%`, top: `${d.y}%`,
+                width: `${d.size + 4}%`, height: `${d.size + 4}%`,
               }}
             >
               <span className="text-red-600 font-bold text-xl">X</span>
@@ -160,69 +173,98 @@ export default function Game({ stageId, onComplete, onExit }: Props) {
           ))}
         </div>
 
-        {/* Gambar Kanan — dengan overlay perbedaan */}
+        {/* Gambar Kanan */}
         <div
           onClick={handleImageClick}
-          className={`flex-1 w-full relative cursor-crosshair overflow-hidden border-4 border-white shadow-lg rounded-xl bg-gray-200 ${gameOver || gameWon ? 'opacity-50' : ''}`}
+          className={`flex-1 w-full relative cursor-crosshair overflow-hidden border-4 border-white shadow-lg rounded-xl bg-gray-200 ${showAll ? 'opacity-80' : ''}`}
         >
           <img src={bgImage} alt="Gambar Modifikasi" className="w-full h-full object-cover" draggable={false} />
 
-          {/* Overlay perbedaan */}
           {differences.map(d => (
             <div
               key={d.id}
               className="absolute pointer-events-none"
               style={{
-                left: `${d.x}%`,
-                top: `${d.y}%`,
-                width: `${d.size}%`,
-                height: `${d.size}%`,
+                left: `${d.x}%`, top: `${d.y}%`,
+                width: `${d.size}%`, height: `${d.size}%`,
                 transform: 'translate(-50%, -50%)',
               }}
             >
+              {/* BLUR — border sangat transparan */}
               {d.type === 'blur' && (
                 <div
                   className="w-full h-full rounded-full"
                   style={{
-                    backdropFilter: 'blur(6px)',
-                    WebkitBackdropFilter: 'blur(6px)',
-                    background: 'rgba(255,255,255,0.15)',
+                    backdropFilter: 'blur(5px)',
+                    WebkitBackdropFilter: 'blur(5px)',
+                    background: 'rgba(100,100,100,0.2)',
+                    border: '1px solid rgba(255,255,255,0.35)',
                   }}
                 />
               )}
+
+              {/* EMOJI — ukuran lebih pas */}
               {d.type === 'emoji' && (
-                <div className="w-full h-full flex items-center justify-center" style={{ fontSize: 'clamp(16px, 3vw, 32px)' }}>
+                <div
+                  className="w-full h-full flex items-center justify-center"
+                  style={{ fontSize: 'clamp(14px, 2.5vw, 24px)' }}
+                >
                   {d.content}
                 </div>
               )}
+
+              {/* TEKS — lebih kecil */}
               {d.type === 'text' && (
-                <div className="w-full h-full flex items-center justify-center text-xs font-bold bg-white/70 rounded px-1 text-gray-800">
+                <div
+                  className="w-full h-full flex items-center justify-center bg-white/90 rounded px-1 text-gray-800 font-semibold border border-gray-300"
+                  style={{ fontSize: 'clamp(8px, 1.3vw, 12px)' }}
+                >
                   {d.content}
                 </div>
               )}
+
+              {/* DOT — kecil & transparan */}
               {d.type === 'dot' && (
                 <div
                   className="w-full h-full rounded-full"
                   style={{
                     background: d.content,
-                    opacity: 0.55,     // 55% transparan (soft)
-                    transform: 'scale(0.5)',  // 50% dari ukuran asli
+                    opacity: 0.55,
+                    transform: 'scale(0.5)',
                   }}
                 />
               )}
             </div>
           ))}
 
-          {/* Tanda X untuk perbedaan yang ditemukan */}
-          {differences.filter(d => foundIds.includes(d.id)).map(d => (
+          {showAll && differences.map(d => {
+            const found = foundIds.includes(d.id)
+            return (
+              <div
+                key={d.id}
+                className={`absolute border-4 rounded-full -translate-x-1/2 -translate-y-1/2 flex items-center justify-center ${
+                  found ? 'border-green-500 bg-green-500/20' : 'border-red-600 bg-red-600/20'
+                }`}
+                style={{
+                  left: `${d.x}%`, top: `${d.y}%`,
+                  width: `${d.size + 4}%`, height: `${d.size + 4}%`,
+                }}
+              >
+                <span className={found ? 'text-green-700' : 'text-red-700'}
+                  style={{ fontSize: 'clamp(10px, 1.8vw, 18px)', fontWeight: 700 }}>
+                  {found ? '✓' : '?'}
+                </span>
+              </div>
+            )
+          })}
+
+          {!showAll && differences.filter(d => foundIds.includes(d.id)).map(d => (
             <div
               key={d.id}
               className="absolute border-4 border-blue-500 rounded-full -translate-x-1/2 -translate-y-1/2 flex items-center justify-center bg-blue-500/20"
               style={{
-                left: `${d.x}%`,
-                top: `${d.y}%`,
-                width: `${d.size + 4}%`,
-                height: `${d.size + 4}%`,
+                left: `${d.x}%`, top: `${d.y}%`,
+                width: `${d.size + 4}%`, height: `${d.size + 4}%`,
               }}
             >
               <span className="text-blue-600 font-bold text-xl">X</span>
@@ -230,15 +272,12 @@ export default function Game({ stageId, onComplete, onExit }: Props) {
           ))}
         </div>
 
-        {/* Efek klik salah */}
         {wrongCell && (
           <div
             className="absolute pointer-events-none border-4 border-red-500 rounded-full animate-ping"
             style={{
-              left: `${wrongCell.x}%`,
-              top: `${wrongCell.y}%`,
-              width: '8%',
-              height: '8%',
+              left: `${wrongCell.x}%`, top: `${wrongCell.y}%`,
+              width: '8%', height: '8%',
               transform: 'translate(-50%, -50%)',
               zIndex: 100,
             }}
@@ -246,9 +285,13 @@ export default function Game({ stageId, onComplete, onExit }: Props) {
         )}
 
         {gameOver && (
-          <div className="absolute inset-0 bg-black/60 flex flex-col items-center justify-center rounded-xl z-50">
+          <div className="absolute inset-0 bg-black/70 flex flex-col items-center justify-center rounded-xl z-50">
             <h2 className="text-white text-3xl font-bold mb-2">WAKTU HABIS</h2>
-            <p className="text-gray-200">Poin tidak didapat.</p>
+            <p className="text-gray-200 mb-2">Poin tidak didapat.</p>
+            <p className="text-white text-sm font-bold bg-red-600 px-3 py-1 rounded-lg">
+              {missedCount} perbedaan tidak ditemukan
+            </p>
+            <p className="text-gray-300 text-xs mt-2">Cek tanda ❓ merah — itu yang terlewat</p>
           </div>
         )}
         {gameWon && (

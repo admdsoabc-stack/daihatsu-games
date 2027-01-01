@@ -3,7 +3,7 @@ export type Difference = {
   x: number
   y: number
   size: number
-  type: 'blur' | 'mozaik' | 'emoji' | 'text' | 'dot'
+  type: 'blur' | 'emoji' | 'text' | 'dot'
   content?: string
 }
 
@@ -29,25 +29,20 @@ const EMOJIS = ['🚗', '⚙️', '🔧', '🛞', '🛢️', '💡', '🎨', '�
 const TEXTS = ['Daihatsu', 'FunTasik', 'Servis', 'Promo', 'Ayla', 'Xenia']
 const COLORS = ['#ED1C24', '#0070C0', '#00A650', '#FFD700', '#7030A0', '#FF8C00']
 
-// Distribusi jenis perbedaan untuk 10 perbedaan (terjamin merata)
-// Bisa disesuaikan — total harus = differenceCount
+// Distribusi final 10 perbedaan: 2 blur, 2 dot, 2 text, 4 emoji
 function buildTypeList(count: number): Difference['type'][] {
-  // Untuk 10 perbedaan: 3 blur, 2 mozaik, 2 emoji, 2 text, 1 dot
   const base: Difference['type'][] = []
   if (count === 10) {
-    base.push('blur', 'blur', 'blur')
-    base.push('mozaik', 'mozaik')
-    base.push('emoji', 'emoji')
+    base.push('blur', 'blur')
+    base.push('dot', 'dot')
     base.push('text', 'text')
-    base.push('dot')
+    base.push('emoji', 'emoji', 'emoji', 'emoji')
   } else {
-    // Fallback untuk jumlah lain: distribusi seimbang
-    const types: Difference['type'][] = ['blur', 'mozaik', 'emoji', 'text', 'dot']
+    const types: Difference['type'][] = ['blur', 'dot', 'text', 'emoji']
     for (let i = 0; i < count; i++) {
       base.push(types[i % types.length])
     }
   }
-  // Shuffle
   return base.sort(() => Math.random() - 0.5)
 }
 
@@ -68,18 +63,16 @@ export function generateSpotSession(
 
     const type = typeList[differences.length]
 
-    // Ukuran: dot lebih kecil (3-5%), jenis lain 6-10%
+    // dot lebih kecil
     const size = type === 'dot'
-      ? 3 + Math.random() * 2          // 3-5%
-      : 6 + Math.random() * 4          // 6-10%
+      ? 3 + Math.random() * 2
+      : 6 + Math.random() * 4
 
     const tooClose = differences.some(d => {
       const dx = d.x - x
       const dy = d.y - y
-      const dist = Math.sqrt(dx * dx + dy * dy)
-      return dist < 14
+      return Math.sqrt(dx * dx + dy * dy) < 14
     })
-
     if (tooClose) continue
 
     let content: string | undefined
@@ -102,10 +95,5 @@ export function generateSpotSession(
   }
 
   const timerSeconds = Math.max(120, differenceCount * 18)
-
-  return {
-    bgImage,
-    differences,
-    timerSeconds,
-  }
+  return { bgImage, differences, timerSeconds }
 }
