@@ -9,7 +9,6 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.svg', 'icons.svg'],
       manifest: {
         name: 'Daihatsu FunTasik',
         short_name: 'FunTasik',
