@@ -203,7 +203,11 @@ export default function Game({ stageId, onComplete, onExit }: Props) {
               {d.type === 'dot' && (
                 <div
                   className="w-full h-full rounded-full"
-                  style={{ background: d.content }}
+                  style={{
+                    background: d.content,
+                    opacity: 0.55,     // 55% transparan (soft)
+                    transform: 'scale(0.5)',  // 50% dari ukuran asli
+                  }}
                 />
               )}
             </div>
