@@ -7,7 +7,7 @@ import {
   type Snake, type Ladder
 } from './board'
 import { CAR_CHARACTERS, type CarCharacter } from './characters'
-import { playSuccess, playWrong, playWin, startBgm, stopBgm } from '../../lib/sounds'
+import { playSuccess, playWrong, playWin, playTick, startBgm, stopBgm } from '../../lib/sounds'
 
 type Props = {
   stageId: number;
@@ -33,6 +33,7 @@ export default function Game({ onComplete, onExit }: Props) {
   const [currentIdx, setCurrentIdx] = useState(0)
   const [dice, setDice] = useState<number | null>(null)
   const [rolling, setRolling] = useState(false)
+  const [moving, setMoving] = useState(false)
   const [gameWon, setGameWon] = useState<Player | null>(null)
   const [message, setMessage] = useState<string>('')
   const [startTime, setStartTime] = useState(Date.now())
@@ -86,7 +87,7 @@ export default function Game({ onComplete, onExit }: Props) {
   }
 
   const rollDice = () => {
-    if (rolling || gameWon || !board) return
+    if (rolling || moving || gameWon || !board) return
     setRolling(true)
 
     const rollInterval = setInterval(() => {
@@ -97,35 +98,87 @@ export default function Game({ onComplete, onExit }: Props) {
       clearInterval(rollInterval)
       const result = 1 + Math.floor(Math.random() * 6)
       setDice(result)
-      movePlayer(result)
       setRolling(false)
+      animateMove(result)
     }, 600)
   }
 
-  const movePlayer = (dadu: number) => {
+  // Animasikan perpindahan pion langkah demi langkah
+  const animateMove = (dadu: number) => {
     if (!board) return
-    const pos = positions[currentIdx]
-    let newPos = calculateNextPosition(pos, dadu)
-    let msg = `Dadu ${dadu}: kotak ${pos} → ${newPos}`
+    setMoving(true)
+    const startPos = positions[currentIdx]
+    const finalPos = calculateNextPosition(startPos, dadu)
 
-    const resolved = resolvePosition(newPos, board.snakes, board.ladders)
+    // Buat path langkah (termasuk mundur kalau > 100)
+    const path: number[] = []
+    if (startPos + dadu <= BOARD_SIZE) {
+      for (let p = startPos + 1; p <= finalPos; p++) path.push(p)
+    } else {
+      // Maju ke 100, lalu mundur
+      for (let p = startPos + 1; p <= BOARD_SIZE; p++) path.push(p)
+      for (let p = BOARD_SIZE - 1; p >= finalPos; p--) path.push(p)
+    }
+
+    let stepIdx = 0
+    const moveInterval = setInterval(() => {
+      if (stepIdx >= path.length) {
+        clearInterval(moveInterval)
+        finishMove(finalPos, dadu, startPos)
+        return
+      }
+      const p = path[stepIdx]
+      playTick()
+      setPositions(prev => {
+        const next = [...prev]
+        next[currentIdx] = p
+        return next
+      })
+      stepIdx++
+    }, 180) // 180ms per langkah
+  }
+
+  // Setelah sampai kotak tujuan → cek ular/tangga
+  const finishMove = (pos: number, dadu: number, startPos: number) => {
+    if (!board) return
+    let msg = `Dadu ${dadu}: kotak ${startPos} → ${pos}`
+    const resolved = resolvePosition(pos, board.snakes, board.ladders)
+
     if (resolved.event === 'snake') {
       msg += ` → kena ular, turun ke ${resolved.newPos}`
       playWrong()
+      // Update posisi ke ekor ular setelah jeda singkat
+      setTimeout(() => {
+        setPositions(prev => {
+          const next = [...prev]
+          next[currentIdx] = resolved.newPos
+          return next
+        })
+        setMessage(msg)
+        afterEffect(resolved.newPos)
+      }, 300)
     } else if (resolved.event === 'ladder') {
       msg += ` → naik tangga ke ${resolved.newPos}`
       playSuccess()
+      setTimeout(() => {
+        setPositions(prev => {
+          const next = [...prev]
+          next[currentIdx] = resolved.newPos
+          return next
+        })
+        setMessage(msg)
+        afterEffect(resolved.newPos)
+      }, 300)
     } else {
       playSuccess()
+      setMessage(msg)
+      afterEffect(pos)
     }
-    newPos = resolved.newPos
-    setMessage(msg)
+  }
 
-    const newPositions = [...positions]
-    newPositions[currentIdx] = newPos
-    setPositions(newPositions)
-
-    if (newPos === BOARD_SIZE && !completedRef.current) {
+  // Setelah efek ular/tangga selesai → cek menang / ganti giliran
+  const afterEffect = (finalPos: number) => {
+    if (finalPos === BOARD_SIZE && !completedRef.current) {
       completedRef.current = true
       const winner = players[currentIdx]
       setGameWon(winner)
@@ -135,16 +188,16 @@ export default function Game({ onComplete, onExit }: Props) {
       setTimeout(() => {
         onComplete({ score: points, pointsEarned: points, duration })
       }, 1500)
+      setMoving(false)
       return
     }
-
-    const nextIdx = (currentIdx + 1) % players.length
-    setCurrentIdx(nextIdx)
+    setCurrentIdx((currentIdx + 1) % players.length)
+    setMoving(false)
   }
 
   // Auto roll untuk CPU
   useEffect(() => {
-    if (step !== 'playing' || gameWon || rolling || !players[currentIdx]) return
+    if (step !== 'playing' || gameWon || rolling || moving || !players[currentIdx]) return
     const current = players[currentIdx]
     if (!current.isCpu) return
 
@@ -152,7 +205,7 @@ export default function Game({ onComplete, onExit }: Props) {
       rollDice()
     }, 1200)
     return () => clearTimeout(t)
-  }, [currentIdx, step, gameWon, rolling, players])
+  }, [currentIdx, step, gameWon, rolling, moving, players])
 
   // ===== Render =====
 
@@ -302,10 +355,10 @@ export default function Game({ onComplete, onExit }: Props) {
         <Dice value={dice} rolling={rolling} />
         <button
           onClick={rollDice}
-          disabled={rolling || !!gameWon || currentPlayer.isCpu}
+          disabled={rolling || moving || !!gameWon || currentPlayer.isCpu}
           className="bg-red-600 hover:bg-red-700 disabled:bg-gray-300 text-white font-bold py-3 px-6 rounded-xl"
         >
-          {rolling ? '...' : currentPlayer.isCpu ? 'Giliran CPU...' : '🎲 Lempar Dadu'}
+          {rolling ? '...' : moving ? 'Bergerak...' : currentPlayer.isCpu ? 'Giliran CPU...' : '🎲 Lempar Dadu'}
         </button>
       </div>
 
@@ -454,7 +507,7 @@ function Board({
                       {playersHere.map(idx => (
                         <span
                           key={idx}
-                          className="text-lg md:text-2xl"
+                          className="text-lg md:text-2xl transition-all duration-150"
                           style={{ filter: `drop-shadow(0 0 2px ${players[idx].character.color})` }}
                         >
                           {players[idx].character.emoji}
