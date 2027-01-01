@@ -12,32 +12,68 @@ export type PuzzleCategory = {
   image: string
 }
 
-// 3 kategori = 3 model mobil (masing-masing 3 gambar = 9 total untuk Step 17A)
-// Nanti bisa ditambah jadi 9 kategori (27 gambar)
-export const CATEGORIES: PuzzleCategory[] = [
-  { id: 'terios', name: 'Terios', icon: '🚙', image: '/assets/room-puzzle/terios.png' },
-  { id: 'xenia',  name: 'Xenia',  icon: '🚐', image: '/assets/room-puzzle/xenia.png' },
-  { id: 'ayla',   name: 'Ayla',   icon: '🚗', image: '/assets/room-puzzle/ayla.png' },
+const BUCKET = 'https://dtojpdinhmhigykgdmpb.supabase.co/storage/v1/object/public/public-assets/room-puzzle'
+
+// Daftar semua mobil (1 file = 1 kategori)
+// Nama kategori = nama file tanpa ekstensi (dirapikan)
+export const ALL_CARS: { id: string; name: string; file: string; icon: string }[] = [
+  { id: 'ayla-red',         name: 'Ayla Red',         file: 'Ayla%20Red.png',             icon: '🚗' },
+  { id: 'granmax-bv',       name: 'GranMax BV',       file: 'Granmax%20BV.png',           icon: '🚐' },
+  { id: 'granmax-minibus',  name: 'GranMax Minibus',  file: 'Granmax%20Minibus.png',      icon: '🚐' },
+  { id: 'granmax-pu-grey',  name: 'GranMax PU Grey',  file: 'Granmax%20PU%20Grey.png',    icon: '🛻' },
+  { id: 'luxio-grey',       name: 'Luxio Grey',       file: 'Luxio%20Grey.png',           icon: '🚌' },
+  { id: 'luxio-silver',     name: 'Luxio Silver',     file: 'Luxio%20Silver.png',         icon: '🚌' },
+  { id: 'new-sirion',       name: 'New Sirion',       file: 'New%20Sirion.png',           icon: '🚗' },
+  { id: 'new-terios',       name: 'New Terios',       file: 'New%20Terios.png',           icon: '🚙' },
+  { id: 'new-xenia-white',  name: 'New Xenia White',  file: 'New%20Xenia%20White.png',    icon: '🚐' },
+  { id: 'rocky-hybrid',     name: 'Rocky Hybrid',     file: 'Rocky%20Hybrid.png',         icon: '🚙' },
+  { id: 'rocky-white',      name: 'Rocky White',      file: 'Rocky%20White.webp',         icon: '🚙' },
+  { id: 'sigra-black',      name: 'Sigra Black',      file: 'Sigra%20Black.png',          icon: '🚗' },
+  { id: 'sigra-blue',       name: 'Sigra Blue',       file: 'Sigra%20Blue.png',           icon: '🚗' },
+  { id: 'sigra-silver',     name: 'Sigra Silver',     file: 'Sigra%20Silver.png',         icon: '🚗' },
+  { id: 'terios-old-black', name: 'Terios Old Black', file: 'Terios%20Old%20Black.png',   icon: '🚙' },
+  { id: 'terios-old-white', name: 'Terios Old White', file: 'Terios%20Old%20White.png',   icon: '🚙' },
+  { id: 'xenia-blue',       name: 'Xenia Blue',       file: 'Xenia%20Blue.png',           icon: '🚐' },
 ]
 
-// Placeholder dulu pakai Unsplash; nanti ganti ke /assets/room-puzzle/xxx.png
-export const ITEMS: PuzzleItem[] = [
-  // Kategori Terios (3 gambar)
-  { id: 't1', name: 'Terios 1', image: 'https://images.unsplash.com/photo-1533473359331-0135ef1b58bf?auto=format&fit=crop&w=200&q=60', category: 'terios' },
-  { id: 't2', name: 'Terios 2', image: 'https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=200&q=60', category: 'terios' },
-  { id: 't3', name: 'Terios 3', image: 'https://images.unsplash.com/photo-1552519507-da3b142c6e3d?auto=format&fit=crop&w=200&q=60', category: 'terios' },
-
-  // Kategori Xenia (3 gambar)
-  { id: 'x1', name: 'Xenia 1', image: 'https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=200&q=60', category: 'xenia' },
-  { id: 'x2', name: 'Xenia 2', image: 'https://images.unsplash.com/photo-1494976388531-d1058494cdd8?auto=format&fit=crop&w=200&q=60', category: 'xenia' },
-  { id: 'x3', name: 'Xenia 3', image: 'https://images.unsplash.com/photo-1609521263047-f8f205293f24?auto=format&fit=crop&w=200&q=60', category: 'xenia' },
-
-  // Kategori Ayla (3 gambar)
-  { id: 'a1', name: 'Ayla 1', image: 'https://images.unsplash.com/photo-1580273916550-e323be2ae537?auto=format&fit=crop&w=200&q=60', category: 'ayla' },
-  { id: 'a2', name: 'Ayla 2', image: 'https://images.unsplash.com/photo-1550355291-bbee04a92027?auto=format&fit=crop&w=200&q=60', category: 'ayla' },
-  { id: 'a3', name: 'Ayla 3', image: 'https://images.unsplash.com/photo-1449965408869-eaa3f722e40d?auto=format&fit=crop&w=200&q=60', category: 'ayla' },
+export const BG_IMAGES: string[] = [
+  `${BUCKET}/BG%20(1).jpg`,
+  `${BUCKET}/BG%20(2).jpg`,
+  `${BUCKET}/BG%20(3).jpg`,
+  `${BUCKET}/BG%20(4).jpg`,
+  `${BUCKET}/BG%20(5).jpg`,
+  `${BUCKET}/BG%20(6).jpg`,
+  `${BUCKET}/BG%20(7).jpg`,
 ]
 
-export const BG_IMAGE = '/assets/room-puzzle/bg-showroom.jpg'
-// Fallback untuk testing sebelum asset tersedia:
-// 'https://images.unsplash.com/photo-1560179707-f14e90ef3623?auto=format&fit=crop&w=1200&q=80'
+// Generate sesi: 3 kategori acak × 3 item (9 item total)
+// Setiap kategori = 3 gambar PERSIS SAMA (copy dari file yang sama)
+export function generatePuzzleSession(): {
+  categories: PuzzleCategory[]
+  items: PuzzleItem[]
+} {
+  const shuffled = [...ALL_CARS].sort(() => Math.random() - 0.5)
+  const picked = shuffled.slice(0, 3)
+
+  const categories: PuzzleCategory[] = picked.map(car => ({
+    id: car.id,
+    name: car.name,
+    icon: car.icon,
+    image: `${BUCKET}/${car.file}`,
+  }))
+
+  const items: PuzzleItem[] = []
+  picked.forEach(car => {
+    const url = `${BUCKET}/${car.file}`
+    for (let i = 0; i < 3; i++) {
+      items.push({
+        id: `${car.id}-${i}`,
+        name: car.name,
+        image: url,
+        category: car.id,
+      })
+    }
+  })
+
+  return { categories, items }
+}
