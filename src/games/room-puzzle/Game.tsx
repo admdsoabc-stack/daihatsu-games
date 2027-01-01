@@ -12,14 +12,13 @@ type Props = {
 type PositionedItem = PuzzleItem & {
   x: number
   y: number
-  layer: number
+  zIndex: number
   solved: boolean
   flying: boolean
 }
 
 const MAX_ACTIVE_BINS = 3
 const MAX_HOLD_SLOTS = 3
-const OVERLAP_X = 18 // persen — kalau x item lebih tinggi dekat, dianggap menutupi
 
 export default function Game({ stageId, onComplete, onExit }: Props) {
   const session = useMemo(() => generateFullSession(), [stageId])
@@ -28,23 +27,14 @@ export default function Game({ stageId, onComplete, onExit }: Props) {
 
   const initialItems = useMemo<PositionedItem[]>(() => {
     const shuffled = [...allItems].sort(() => Math.random() - 0.5)
-    return shuffled.map((item, idx) => {
-      const layer = Math.floor(idx / 9)
-      const yRanges: [number, number][] = [
-        [61, 85], // layer 0 (bawah)
-        [33, 58], // layer 1 (tengah)
-        [5, 30],  // layer 2 (atas)
-      ]
-      const [yMin, yMax] = yRanges[layer]
-      return {
-        ...item,
-        x: 8 + Math.random() * 74,
-        y: yMin + Math.random() * (yMax - yMin),
-        layer,
-        solved: false,
-        flying: false,
-      }
-    })
+    return shuffled.map((item, idx) => ({
+      ...item,
+      x: 8 + Math.random() * 74,
+      y: 8 + Math.random() * 64,
+      zIndex: idx + 1,
+      solved: false,
+      flying: false,
+    }))
   }, [allItems])
 
   const [bgImage] = useState(() => BG_IMAGES[Math.floor(Math.random() * BG_IMAGES.length)])
@@ -72,7 +62,7 @@ export default function Game({ stageId, onComplete, onExit }: Props) {
     return () => stopBgm()
   }, [])
 
-  // ==== CEK MENANG: berdasarkan items yang solved (sumber kebenaran tunggal) ====
+  // ==== CEK MENANG: pakai items.solved (sumber kebenaran tunggal) ====
   useEffect(() => {
     if (gameWon || gameOver || completedRef.current) return
     const solvedCount = items.filter(i => i.solved).length
@@ -87,24 +77,9 @@ export default function Game({ stageId, onComplete, onExit }: Props) {
     }
   }, [items, gameWon, gameOver, score, startTime, onComplete])
 
-  // ==== TOPMOST: cek overlap horizontal dengan layer lebih tinggi ====
-  const isTopmost = (item: PositionedItem): boolean => {
-    if (item.layer === 2) return true
-    return !items.some(other =>
-      !other.solved &&
-      other.id !== item.id &&
-      other.layer > item.layer &&
-      Math.abs(other.x - item.x) < OVERLAP_X
-    )
-  }
-
+  // Semua item bisa diklik (revert ke perilaku awal)
   const handleItemClick = (item: PositionedItem) => {
     if (gameWon || gameOver || item.solved || item.flying) return
-
-    if (!isTopmost(item)) {
-      playWrong()
-      return
-    }
 
     const isActiveCategory = activeSlotCategories.includes(item.category)
 
@@ -147,7 +122,6 @@ export default function Game({ stageId, onComplete, onExit }: Props) {
       const collectedInCat = newCollected[item.category].length
 
       if (collectedInCat >= totalInCat) {
-        // Kategori ini penuh → ganti slot dengan kategori berikutnya
         const allCatIds = categories.map(c => c.id)
         const newCategory = allCatIds.find(id => {
           const total = allItems.filter(i => i.category === id).length
@@ -161,7 +135,6 @@ export default function Game({ stageId, onComplete, onExit }: Props) {
           return withoutDone
         })
 
-        // Auto-migrate held items dengan kategori newCategory
         if (newCategory) {
           const heldMatchIds = heldItems.filter(heldId => {
             const heldItem = allItems.find(x => x.id === heldId)
@@ -228,37 +201,31 @@ export default function Game({ stageId, onComplete, onExit }: Props) {
       <div className="flex-1 relative bg-white rounded-2xl shadow-lg overflow-hidden max-w-4xl mx-auto w-full min-h-[340px]">
         <img src={bgImage} alt="Showroom" className="absolute inset-0 w-full h-full object-cover opacity-75" draggable={false} />
 
-        {items.filter(i => !i.solved).map(item => {
-          const topmost = isTopmost(item)
-          const layerZ = (item.layer + 1) * 10
-          return (
-            <button
-              key={item.id}
-              onClick={() => handleItemClick(item)}
-              className={`
-                absolute w-16 h-16 md:w-20 md:h-20
-                transition-all duration-500 ease-out
-                ${item.flying ? 'opacity-0 scale-50' : 'opacity-100 scale-100'}
-                ${topmost ? 'hover:scale-110 active:scale-95 cursor-pointer' : 'cursor-not-allowed'}
-              `}
-              style={{
-                left: `${item.x}%`,
-                top: `${item.y}%`,
-                zIndex: layerZ,
-                filter: topmost
-                  ? 'drop-shadow(0 4px 8px rgba(0,0,0,0.4))'
-                  : 'drop-shadow(0 2px 4px rgba(0,0,0,0.3)) grayscale(0.6) brightness(0.85)',
-              }}
-            >
-              <img
-                src={item.image}
-                alt={item.name}
-                className="w-full h-full object-contain"
-                draggable={false}
-              />
-            </button>
-          )
-        })}
+        {items.filter(i => !i.solved).map(item => (
+          <button
+            key={item.id}
+            onClick={() => handleItemClick(item)}
+            className={`
+              absolute w-16 h-16 md:w-20 md:h-20
+              transition-all duration-500 ease-out
+              ${item.flying ? 'opacity-0 scale-50' : 'opacity-100 scale-100'}
+              hover:scale-110 active:scale-95 cursor-pointer
+            `}
+            style={{
+              left: `${item.x}%`,
+              top: `${item.y}%`,
+              zIndex: item.zIndex,
+              filter: 'drop-shadow(0 4px 8px rgba(0,0,0,0.4))',
+            }}
+          >
+            <img
+              src={item.image}
+              alt={item.name}
+              className="w-full h-full object-contain"
+              draggable={false}
+            />
+          </button>
+        ))}
 
         {gameWon && (
           <div className="absolute inset-0 bg-green-600/80 flex flex-col items-center justify-center z-50">
@@ -284,9 +251,7 @@ export default function Game({ stageId, onComplete, onExit }: Props) {
             <div
               key={cat.id}
               className={`rounded-xl p-2 text-center border-2 transition ${
-                isDone
-                  ? 'bg-green-50 border-green-500 scale-105'
-                  : 'bg-white border-gray-300'
+                isDone ? 'bg-green-50 border-green-500 scale-105' : 'bg-white border-gray-300'
               }`}
             >
               <div className="w-10 h-10 mx-auto rounded-lg overflow-hidden mb-1 border border-gray-200 bg-white flex items-center justify-center">
@@ -302,7 +267,7 @@ export default function Game({ stageId, onComplete, onExit }: Props) {
       </div>
 
       <p className="text-center text-xs text-gray-400 mt-3">
-        Klik item paling atas (yang tidak tertutup). Slot atas menampung sementara — kalau penuh & klik lagi = Game Over!
+        Klik item mana saja — kalau kategorinya belum ada di wadah, masuk slot atas. Slot penuh & klik lagi = Game Over!
       </p>
     </div>
   )
