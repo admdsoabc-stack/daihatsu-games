@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import Navbar from '../components/Navbar'
+import AdminStats from '../components/AdminStats'
 import { DAY_NAMES, type Staff, type Promo, type OperatingHour } from '../lib/contentApi'
 
 type StaffForm = {
@@ -22,7 +23,6 @@ type PromoForm = {
   is_active: boolean
 }
 
-// Validasi dimensi gambar
 function validateImageDimensions(file: File, targetAspect: number, tolerance = 0.15): Promise<{ ok: boolean; width: number; height: number }> {
   return new Promise((resolve) => {
     const img = new Image()
@@ -42,7 +42,7 @@ function validateImageDimensions(file: File, targetAspect: number, tolerance = 0
 }
 
 export default function AdminContent() {
-  const [tab, setTab] = useState<'staff' | 'promos' | 'hours'>('staff')
+  const [tab, setTab] = useState<'staff' | 'promos' | 'hours' | 'stats'>('staff')
   const [staff, setStaff] = useState<Staff[]>([])
   const [promos, setPromos] = useState<Promo[]>([])
   const [operatingHours, setOperatingHours] = useState<OperatingHour[]>([])
@@ -52,6 +52,9 @@ export default function AdminContent() {
   const [staffForm, setStaffForm] = useState<StaffForm | null>(null)
   const [promoForm, setPromoForm] = useState<PromoForm | null>(null)
   const [saving, setSaving] = useState(false)
+
+  const [draggingStaffId, setDraggingStaffId] = useState<string | null>(null)
+  const [draggingPromoId, setDraggingPromoId] = useState<string | null>(null)
 
   const loadAll = async () => {
     const [s, p, h] = await Promise.all([
@@ -149,6 +152,39 @@ export default function AdminContent() {
     loadAll()
   }
 
+  // Geser staff ke atas/bawah (tukar display_order dengan tetangga)
+  const moveStaffOrder = async (s: Staff, dir: 'up' | 'down') => {
+    const sorted = [...staff].sort((a, b) => (a.display_order ?? 0) - (b.display_order ?? 0))
+    const idx = sorted.findIndex(x => x.id === s.id)
+    const targetIdx = dir === 'up' ? idx - 1 : idx + 1
+    if (targetIdx < 0 || targetIdx >= sorted.length) return
+
+    const target = sorted[targetIdx]
+    const currentOrder = s.display_order ?? 0
+    const targetOrder = target.display_order ?? 0
+
+    await Promise.all([
+      supabase.from('staff').update({ display_order: targetOrder }).eq('id', s.id),
+      supabase.from('staff').update({ display_order: currentOrder }).eq('id', target.id),
+    ])
+    loadAll()
+  }
+
+  // Drag handler untuk staff
+  const handleStaffDrop = async (targetId: string) => {
+    if (!draggingStaffId || draggingStaffId === targetId) return
+    const from = staff.find(s => s.id === draggingStaffId)
+    const to = staff.find(s => s.id === targetId)
+    if (!from || !to) return
+
+    await Promise.all([
+      supabase.from('staff').update({ display_order: to.display_order }).eq('id', from.id),
+      supabase.from('staff').update({ display_order: from.display_order }).eq('id', to.id),
+    ])
+    setDraggingStaffId(null)
+    loadAll()
+  }
+
   // ============ PROMOS ============
   const openNewPromo = () => {
     setPromoForm({
@@ -226,6 +262,37 @@ export default function AdminContent() {
     loadAll()
   }
 
+  const movePromoOrder = async (p: Promo, dir: 'up' | 'down') => {
+    const sorted = [...promos].sort((a, b) => (a.display_order ?? 0) - (b.display_order ?? 0))
+    const idx = sorted.findIndex(x => x.id === p.id)
+    const targetIdx = dir === 'up' ? idx - 1 : idx + 1
+    if (targetIdx < 0 || targetIdx >= sorted.length) return
+
+    const target = sorted[targetIdx]
+    const currentOrder = p.display_order ?? 0
+    const targetOrder = target.display_order ?? 0
+
+    await Promise.all([
+      supabase.from('promos').update({ display_order: targetOrder }).eq('id', p.id),
+      supabase.from('promos').update({ display_order: currentOrder }).eq('id', target.id),
+    ])
+    loadAll()
+  }
+
+  const handlePromoDrop = async (targetId: string) => {
+    if (!draggingPromoId || draggingPromoId === targetId) return
+    const from = promos.find(p => p.id === draggingPromoId)
+    const to = promos.find(p => p.id === targetId)
+    if (!from || !to) return
+
+    await Promise.all([
+      supabase.from('promos').update({ display_order: to.display_order }).eq('id', from.id),
+      supabase.from('promos').update({ display_order: from.display_order }).eq('id', to.id),
+    ])
+    setDraggingPromoId(null)
+    loadAll()
+  }
+
   // ============ OPERATING HOURS ============
   const updateHour = async (id: string, patch: Partial<OperatingHour>) => {
     await supabase
@@ -244,18 +311,21 @@ export default function AdminContent() {
         <h1 className="font-bold text-lg mb-4">🛠️ Panel Admin — Konten</h1>
 
         <div className="flex gap-2 mb-4">
-          {(['staff','promos','hours'] as const).map(t => (
+          {(['staff','promos','hours','stats'] as const).map(t => (
             <button
               key={t}
               onClick={() => setTab(t)}
-              className={`flex-1 py-2 rounded-lg text-sm font-medium ${
+              className={`flex-1 py-2 rounded-lg text-xs sm:text-sm font-medium ${
                 tab === t ? 'bg-red-600 text-white' : 'bg-white text-gray-700'
               }`}
             >
-              {t === 'staff' ? '👥 Petugas' : t === 'promos' ? '🔥 Promo' : '🕒 Jam Buka'}
+              {t === 'staff' ? '👥 Petugas' : t === 'promos' ? '🔥 Promo' : t === 'hours' ? '🕒 Jam' : '📊 Statistik'}
             </button>
           ))}
         </div>
+
+        {/* STATS */}
+        {tab === 'stats' && <AdminStats />}
 
         {/* STAFF LIST */}
         {tab === 'staff' && (
@@ -263,8 +333,16 @@ export default function AdminContent() {
             <button onClick={openNewStaff} className="w-full bg-red-600 hover:bg-red-700 text-white font-semibold py-2 rounded-lg">
               + Tambah Petugas
             </button>
-            {staff.map(s => (
-              <div key={s.id} className={`bg-white rounded-xl shadow p-4 ${!s.is_active ? 'opacity-60' : ''}`}>
+            <p className="text-[10px] text-gray-400 text-center">💡 Drag card untuk ubah urutan, atau pakai tombol ↑↓</p>
+            {staff.map((s, idx) => (
+              <div
+                key={s.id}
+                draggable
+                onDragStart={() => setDraggingStaffId(s.id)}
+                onDragOver={e => e.preventDefault()}
+                onDrop={() => handleStaffDrop(s.id)}
+                className={`bg-white rounded-xl shadow p-4 cursor-move ${!s.is_active ? 'opacity-60' : ''} ${draggingStaffId === s.id ? 'ring-2 ring-red-400' : ''}`}
+              >
                 <div className="flex items-start gap-3">
                   <div className="w-16 h-16 rounded-full overflow-hidden bg-gray-200 flex-shrink-0">
                     {s.photo_url ? (
@@ -283,6 +361,8 @@ export default function AdminContent() {
                     <p className="text-[10px] text-gray-400 mt-0.5">Urutan: {s.display_order ?? 0}</p>
 
                     <div className="flex flex-wrap gap-2 mt-2">
+                      <button onClick={() => moveStaffOrder(s, 'up')} disabled={idx === 0} className="text-xs bg-gray-100 text-gray-700 px-2 py-1 rounded hover:bg-gray-200 disabled:opacity-30">↑</button>
+                      <button onClick={() => moveStaffOrder(s, 'down')} disabled={idx === staff.length - 1} className="text-xs bg-gray-100 text-gray-700 px-2 py-1 rounded hover:bg-gray-200 disabled:opacity-30">↓</button>
                       <label className="text-xs bg-blue-50 text-blue-700 px-2 py-1 rounded cursor-pointer hover:bg-blue-100">
                         {uploading === s.id ? '...' : '📷 Upload Foto'}
                         <input
@@ -314,8 +394,16 @@ export default function AdminContent() {
             <button onClick={openNewPromo} className="w-full bg-red-600 hover:bg-red-700 text-white font-semibold py-2 rounded-lg">
               + Tambah Promo
             </button>
-            {promos.map(p => (
-              <div key={p.id} className={`bg-white rounded-xl shadow p-4 ${!p.is_active ? 'opacity-60' : ''}`}>
+            <p className="text-[10px] text-gray-400 text-center">💡 Drag card untuk ubah urutan, atau pakai tombol ↑↓</p>
+            {promos.map((p, idx) => (
+              <div
+                key={p.id}
+                draggable
+                onDragStart={() => setDraggingPromoId(p.id)}
+                onDragOver={e => e.preventDefault()}
+                onDrop={() => handlePromoDrop(p.id)}
+                className={`bg-white rounded-xl shadow p-4 cursor-move ${!p.is_active ? 'opacity-60' : ''} ${draggingPromoId === p.id ? 'ring-2 ring-red-400' : ''}`}
+              >
                 <div className="flex items-start gap-3">
                   <div className="w-24 h-16 rounded-lg overflow-hidden bg-gray-200 flex-shrink-0">
                     {p.image_url ? (
@@ -333,6 +421,8 @@ export default function AdminContent() {
                     <p className="text-[10px] text-gray-400 mt-0.5">Urutan: {p.display_order ?? 0}</p>
 
                     <div className="flex flex-wrap gap-2 mt-2">
+                      <button onClick={() => movePromoOrder(p, 'up')} disabled={idx === 0} className="text-xs bg-gray-100 text-gray-700 px-2 py-1 rounded hover:bg-gray-200 disabled:opacity-30">↑</button>
+                      <button onClick={() => movePromoOrder(p, 'down')} disabled={idx === promos.length - 1} className="text-xs bg-gray-100 text-gray-700 px-2 py-1 rounded hover:bg-gray-200 disabled:opacity-30">↓</button>
                       <label className="text-xs bg-blue-50 text-blue-700 px-2 py-1 rounded cursor-pointer hover:bg-blue-100">
                         {uploading === p.id ? '...' : '📷 Upload Gambar'}
                         <input
@@ -362,7 +452,7 @@ export default function AdminContent() {
         {tab === 'hours' && (
           <div className="space-y-3">
             <div className="bg-blue-50 border border-blue-200 rounded-xl p-3 text-xs text-blue-800">
-              💡 Atur jam operasional per hari. Perubahan langsung tampil di Landing (badge "Buka Sekarang" & jam operasional).
+              💡 Atur jam operasional per hari. Perubahan langsung tampil di Landing.
             </div>
             {operatingHours.map(h => (
               <div key={h.id} className="bg-white rounded-xl shadow p-4">
@@ -402,7 +492,7 @@ export default function AdminContent() {
         )}
 
         <p className="text-xs text-gray-400 mt-4 text-center">
-          ⚠️ Aturan upload: foto petugas harus <b>1:1</b> (maks 2MB, disarankan 400×400), gambar promo harus <b>16:9</b> (maks 5MB, disarankan 800×450)
+          ⚠️ Aturan upload: foto petugas harus <b>1:1</b> (maks 2MB), gambar promo harus <b>16:9</b> (maks 5MB)
         </p>
       </div>
 
@@ -447,7 +537,7 @@ export default function AdminContent() {
                 />
               </div>
               <div>
-                <label className="block text-xs text-gray-500 mb-1">Urutan Tampil (angka kecil = lebih atas)</label>
+                <label className="block text-xs text-gray-500 mb-1">Urutan Tampil</label>
                 <input
                   type="number"
                   value={staffForm.display_order}
@@ -513,7 +603,7 @@ export default function AdminContent() {
                 />
               </div>
               <div>
-                <label className="block text-xs text-gray-500 mb-1">Urutan Tampil (angka kecil = lebih atas)</label>
+                <label className="block text-xs text-gray-500 mb-1">Urutan Tampil</label>
                 <input
                   type="number"
                   value={promoForm.display_order}
